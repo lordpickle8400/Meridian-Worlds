@@ -12895,7 +12895,7 @@
     if (h.kind === 'caravan' && trainOf(hh).rolling < WAGON.min) { rep.push('Too few wagons rolling to trade (' + WAGON.min + ' needed).'); d.tclock = to; return 0; }
     d.vlog = d.vlog || []; d.loc = d.loc || d.port || d.at;
     var tonsFree = Math.max(0, tradeTons(hh) - holdTons(hh)), flt = tradeFloat(hh); w = w || { cof: 1e9, bs: [], drawn: {}, repaid: {} };
-    for (var guard = 0; guard < 12 && clock <= to; guard++) {
+    for (var guard = 0; guard < 40 && clock <= to; guard++) {
       if (d.voy) {
         var v = d.voy; if (num(v.arrive, 0) > to) break;
         clock = num(v.arrive, clock);
@@ -14779,7 +14779,7 @@
     if (HOLD_MOVES[h.kind]) {
       var fundSel = canTouch(h) && (h.owner_char || dmView()) ? '<p class="note" style="margin:0 0 6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b>Funding</b> <select class="input" style="flex:1 1 200px;min-width:0" data-hfund="' + esc(h.id) + '" aria-label="Funding"><option value="own"' + (d.fund === 'merchant' ? '' : ' selected') + '>Own gold (safe, keeps all profit)</option><option value="merchant"' + (d.fund === 'merchant' ? ' selected' : '') + '>Merchant partners (bigger cargo, they take a quarter of the loaned share of profit, owed even on a bad run)</option></select></p>' + (num(d.mdebt, 0) > 0 ? '<p class="note" style="margin:0 0 6px">Owes the merchants ' + gp(Math.round(d.mdebt)) + ', taken from the next landing.</p>' : '') : '';
       fundSel += (canTouch(h) && (h.owner_char || dmView()) && h.kind === 'ship' ? '<label class="note" style="display:flex;gap:6px;align-items:center;margin:0 0 6px"><input type="checkbox" data-hconvoy="' + esc(h.id) + '"' + (d.convoy ? ' checked' : '') + '> Sail in convoy (5% of each cargo, raiders far less likely)</label>' : '');
-      fundSel += (canTouch(h) && (h.owner_char || dmView()) && h.kind !== 'airship' ? '<label class="note" style="display:flex;gap:6px;align-items:center;margin:0 0 6px"><input type="checkbox" data-hcharter="' + esc(h.id) + '"' + (d.charterOn ? ' checked' : '') + '> Trade charter (' + gp(charterCost(h)) + ' a year, no tolls)' + (d.charter && num(d.charter.until, 0) > 0 ? ', paid to day ' + num(d.charter.until, 0) : '') + '</label>' : '');
+      fundSel += (canTouch(h) && (h.owner_char || dmView()) && h.kind === 'caravan' ? '<label class="note" style="display:flex;gap:6px;align-items:center;margin:0 0 6px"><input type="checkbox" data-hcharter="' + esc(h.id) + '"' + (d.charterOn ? ' checked' : '') + '> Trade charter (' + gp(charterCost(h)) + ' a year, no tolls)' + (d.charter && num(d.charter.until, 0) > 0 ? ', paid to day ' + num(d.charter.until, 0) : '') + '</label>' : '');
       var bs = backstopsFor(h), owes = Object.keys(d.owes || {}).filter(function (k) { return d.owes[k] > 0.005; }).map(function (k) { var b = holdingById(k); return gp(Math.round(d.owes[k])) + ' to ' + (b ? b.name : 'a backstop'); });
       if (!bs.length && !owes.length) return fundSel;
       return fundSel + '<p class="note" style="margin:0 0 6px">Backstop: ' + (bs.length ? esc(bs.map(function (b) { return b.name; }).join(', ')) + ' will lend what it can spare.' : 'none right now.') + (owes.length ? ' Owes ' + esc(owes.join(', ')) + ', repaid from the next landing.' : '') + '</p>';
