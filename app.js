@@ -12819,10 +12819,9 @@
     return out;
   }
   function charterCost(h) { return 5 * Math.max(1, trainOf(h).rolling); }
-  function seaShut(t, day, h) {
-    if (h.kind !== 'ship' || /^(Rowboat|Fishing boat|River barge|Keelboat)$/.test(vesselName(h))) return 0;
-    var dt = dayDate(t, day); return dt.m >= 12 ? 365 - dt.doy : 0;   // the last two months of the year: the open sea is shut
-  }
+  // The open sea never shuts here (mild, wet coasts), but winter brings gales, and the Mournfells fog lies thick off its ports from the Eighth to the Tenth month.
+  function seaFaring(h) { return h.kind === 'ship' && !/^(Rowboat|Fishing boat|River barge|Keelboat)$/.test(vesselName(h)); }
+  function foggyPort(aid) { var r = evRegion(aid); return r.indexOf('mournfells') >= 0 || r.indexOf('strait') >= 0; }
   // Every town on the map this holding can call at: ports for a ship, any town for wagons.
   function tradeSpots(h) {
     var t = travel[h.campaign_id]; if (!t || !t.map_id || !places.length || !loaded.shops) return [];
@@ -12905,7 +12904,8 @@
           if (shown < 6) { shown++; rep.push('Found nothing worth carrying at ' + v.from + ' and moved on to ' + v.to + ', a bigger market.'); }
           d.loc = v.to; d.voy = null; clock += 1; continue;
         }
-        var d20 = 1 + Math.floor(Math.random() * 20), tr = tradeRoll(hh, d20), margin = v.tons * (v.sell - v.buy) - v.fee, profit = margin > 0 ? margin * tr.mul : margin, hit = '';
+        var d20 = 1 + Math.floor(Math.random() * 20), tmL = travel[h.campaign_id], gale = seaFaring(hh) && tmL && dayDate(tmL, clock).m >= 12; if (gale) d20 = Math.max(1, d20 - 2);
+        var tr = tradeRoll(hh, d20), margin = v.tons * (v.sell - v.buy) - v.fee, profit = margin > 0 ? margin * tr.mul : margin, hit = '';
         if (tr.mul === 0) { profit -= v.tons * v.buy * 0.25; hit = hullHit(hh, d, bx.reckless ? 0.5 : 0.25); }
         var pir = '', tmx = travel[h.campaign_id];
         if (h.kind === 'ship' && tmx && tr.mul > 0 && !/^(Rowboat|Fishing boat|River barge|Keelboat)$/.test(vesselName(hh))) {   // raiders: worst in the summer sailing season, scarcer in a convoy
@@ -12919,7 +12919,7 @@
         if (owedM > 0) { var pm = Math.min(Math.max(0, ret), owedM); ret -= pm; if (owedM - pm > 0) { d.mdebt = Math.round(owedM - pm); if (shown < 6) rep.push('The merchant is still owed ' + gp(d.mdebt) + ', taken from the next landing.'); } }
         walletPay(w, d, ret);
         d.vlog = d.vlog.concat([{ day: clock, from: v.from, to: v.to, good: v.good, tons: v.tons, profit: profit, roll: tr.label, d20: d20 }]).slice(-10);
-        if (shown < 6) { shown++; rep.push(v.tons + ' tons of ' + v.good.toLowerCase() + ', ' + v.from + ' to ' + v.to + ': ' + tr.label.toLowerCase() + ', ' + (profit >= 0 ? 'made ' : 'lost ') + gp(Math.abs(profit)) + (cut ? ' after the captain’s cut' : '') + (msh ? ' and the merchant’s ' + gp(msh) : '') + ' (d20 ' + d20 + ').' + hit + pir); }
+        if (shown < 6) { shown++; rep.push(v.tons + ' tons of ' + v.good.toLowerCase() + ', ' + v.from + ' to ' + v.to + ': ' + tr.label.toLowerCase() + ', ' + (profit >= 0 ? 'made ' : 'lost ') + gp(Math.abs(profit)) + (cut ? ' after the captain’s cut' : '') + (msh ? ' and the merchant’s ' + gp(msh) : '') + ' (d20 ' + d20 + ').' + (gale ? ' Winter gales.' : '') + hit + pir); }
         if (v.toId && tr.mul > 0) stockMove(h.campaign_id, v.toId, v.gc, v.tons);   // landed: the town has that much more (lost cargo never arrives)
         if (v.toId && profit > 0 && realm[h.campaign_id] && realm[h.campaign_id].econ) { var taken = (realm[h.campaign_id].hold || {})[v.toId], lordT = taken ? taken.to : distRule(h.campaign_id).lord[econDistrict(v.toId)], EE = realm[h.campaign_id].econ; if (lordT && EE.gold[lordT] != null) EE.gold[lordT] += Math.round(v.fee || 0); }   // the port fee goes to the lord
         d.loc = v.to; d.voy = null; clock += 1;
@@ -12927,8 +12927,6 @@
         continue;
       }
       TRADE_DAY = clock;
-      var tm = travel[h.campaign_id], shut = tm ? seaShut(tm, clock, hh) : 0;
-      if (shut) { var yk = Math.floor((tm ? dayDate(tm, clock).y : 0)); if (d.laidWinter !== yk) { d.laidWinter = yk; rep.push('Laid up for the winter: the open sea is shut until spring.'); } clock += shut; if (clock > to) break; continue; }
       if (d.charterOn && !(d.charter && num(d.charter.until, 0) >= clock) && h.kind === 'caravan') { var cc = charterCost(hh); if (cc > 0 && fundsOf(w) >= cc + 100) { walletTake(w, d, cc); d.charter = { until: clock + 365 }; rep.push('Took out a trade charter for ' + gp(cc) + ': no tolls for a year.'); } }
       var loanRoom = d.fund === 'merchant' ? Math.round(flt * 0.5) : 0, plan = tradePlan(hh, spots, d.loc, tonsFree, Math.min(flt + loanRoom, fundsOf(w) + loanRoom));
       if (!plan && (d.focus || 'free') === 'free' && boss) {
@@ -12940,6 +12938,10 @@
       d.voy = { from: d.loc, to: plan.B.label, good: plan.g.n, tons: plan.tons, buy: Math.round(plan.buy * 100) / 100, sell: Math.round(plan.sell * 100) / 100, fee: tradeFee(plan.B.p, plan.tons) + (plan.toll || 0), toll: plan.toll || 0, depart: clock + 1, arrive: clock + 1 + plan.days, gc: plan.g.cat, fromId: (spots.filter(function (s) { return s.label === d.loc; })[0] || { art: {} }).art.id, toId: plan.B.art.id };
       var ccost = Math.round(plan.tons * d.voy.buy), loan = loanRoom ? Math.max(0, Math.min(loanRoom, ccost - Math.min(flt, fundsOf(w)))) : 0;
       walletTake(w, d, ccost - loan); d.voy.paid = 1; if (loan > 0) d.voy.loan = loan;
+      var tmD = travel[h.campaign_id], mo = tmD ? dayDate(tmD, clock).m : 0, slow = 0, why2 = '';
+      if (seaFaring(hh) && mo >= 12) { slow = Math.max(1, Math.round(plan.days * 0.25)); why2 = 'winter gales'; }
+      else if (seaFaring(hh) && mo >= 8 && mo <= 10 && (foggyPort(d.voy.fromId) || foggyPort(d.voy.toId))) { slow = 2; why2 = 'fog off the Mournfells'; }
+      if (slow) { d.voy.arrive += slow; rep.push('Slowed ' + slow + (slow === 1 ? ' day' : ' days') + ' by ' + why2 + '.'); }
       if (d.convoy && h.kind === 'ship') { var cvf = Math.round(ccost * 0.05); d.voy.fee += cvf; d.voy.convoy = 1; }
       rep.push('Bought ' + plan.tons + ' tons of ' + plan.g.n.toLowerCase() + ' at ' + d.loc + ' for ' + gp(Math.round(plan.tons * d.voy.buy)) + (loan > 0 ? ' (' + gp(loan) + ' on a merchant’s loan)' : '') + (plan.toll ? ' (' + gp(plan.toll) + ' in tolls at ' + plan.tollNames.join(', ') + ')' : '') + ', bound for ' + plan.B.label + ', due day ' + d.voy.arrive + '.');
       if (d.voy.fromId) stockMove(h.campaign_id, d.voy.fromId, plan.g.cat, -plan.tons);   // loaded at the dock: the town has that much less
