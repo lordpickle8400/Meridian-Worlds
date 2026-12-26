@@ -12907,10 +12907,10 @@
         var d20 = 1 + Math.floor(Math.random() * 20), tmL = travel[h.campaign_id], gale = seaFaring(hh) && tmL && dayDate(tmL, clock).m >= 12; if (gale) d20 = Math.max(1, d20 - 2);
         var tr = tradeRoll(hh, d20), margin = v.tons * (v.sell - v.buy) - v.fee, profit = margin > 0 ? margin * tr.mul : margin, hit = '';
         if (tr.mul === 0) { profit -= v.tons * v.buy * 0.25; hit = hullHit(hh, d, bx.reckless ? 0.5 : 0.25); }
-        var pir = '', tmx = travel[h.campaign_id];
+        var pir = '', raided = 0, tmx = travel[h.campaign_id];
         if (h.kind === 'ship' && tmx && tr.mul > 0 && !/^(Rowboat|Fishing boat|River barge|Keelboat)$/.test(vesselName(hh))) {   // raiders: worst in the summer sailing season, scarcer in a convoy
           var sea = seasonOf(tmx, clock), pb = sea === 'summer' ? 0.15 : sea === 'winter' ? 0.04 : 0.08;
-          if (Math.random() < pb * (v.convoy ? 0.25 : 1)) { var lostc = Math.round(v.tons * v.sell * 0.35); profit -= lostc; pir = ' Brinewolves raided her and took a third of the cargo (' + gp(lostc) + ').'; }
+          if (Math.random() < pb * (v.convoy ? 0.25 : 1)) { var lostc = Math.round(v.tons * v.sell * 0.35); profit -= lostc; raided = 1; pir = ' Brinewolves raided her and took a third of the cargo (' + gp(lostc) + ').'; }
           else if (v.convoy && Math.random() < pb) pir = ' Raiders eyed the convoy and thought better of it.';
         }
         profit = Math.round(profit); var cut = profit > 0 && boss ? Math.round(profit * 0.05) : 0; profit -= cut;
@@ -12919,7 +12919,7 @@
         if (owedM > 0) { var pm = Math.min(Math.max(0, ret), owedM); ret -= pm; if (owedM - pm > 0) { d.mdebt = Math.round(owedM - pm); if (shown < 6) rep.push('The merchant is still owed ' + gp(d.mdebt) + ', taken from the next landing.'); } }
         walletPay(w, d, ret);
         d.vlog = d.vlog.concat([{ day: clock, from: v.from, to: v.to, good: v.good, tons: v.tons, profit: profit, roll: tr.label, d20: d20 }]).slice(-10);
-        if (shown < 6) { shown++; rep.push(v.tons + ' tons of ' + v.good.toLowerCase() + ', ' + v.from + ' to ' + v.to + ': ' + tr.label.toLowerCase() + ', ' + (profit >= 0 ? 'made ' : 'lost ') + gp(Math.abs(profit)) + (cut ? ' after the captain’s cut' : '') + (msh ? ' and the merchant’s ' + gp(msh) : '') + ' (d20 ' + d20 + ').' + (gale ? ' Winter gales.' : '') + hit + pir); }
+        if (shown < 6) { shown++; rep.push(v.tons + ' tons of ' + v.good.toLowerCase() + ', ' + v.from + ' to ' + v.to + ': ' + (raided ? 'raided at sea' : tr.label.toLowerCase()) + ', ' + (profit >= 0 ? 'made ' : 'lost ') + gp(Math.abs(profit)) + (cut ? ' after the captain’s cut' : '') + (msh ? ' and the merchant’s ' + gp(msh) : '') + ' (d20 ' + d20 + ').' + (gale ? ' Winter gales.' : '') + hit + pir); }
         if (v.toId && tr.mul > 0) stockMove(h.campaign_id, v.toId, v.gc, v.tons);   // landed: the town has that much more (lost cargo never arrives)
         if (v.toId && profit > 0 && realm[h.campaign_id] && realm[h.campaign_id].econ) { var taken = (realm[h.campaign_id].hold || {})[v.toId], lordT = taken ? taken.to : distRule(h.campaign_id).lord[econDistrict(v.toId)], EE = realm[h.campaign_id].econ; if (lordT && EE.gold[lordT] != null) EE.gold[lordT] += Math.round(v.fee || 0); }   // the port fee goes to the lord
         d.loc = v.to; d.voy = null; clock += 1;
