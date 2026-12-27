@@ -12901,7 +12901,7 @@
         clock = num(v.arrive, clock);
         if (!v.tons) {
           d.vlog = d.vlog.concat([{ day: clock, from: v.from, to: v.to, good: 'nothing', tons: 0, profit: 0, roll: 'Moved on' }]).slice(-10);
-          if (shown < 6) { shown++; rep.push('Found nothing worth carrying at ' + v.from + ' and moved on to ' + v.to + ', a bigger market.'); }
+          if (shown < 14) { shown++; rep.push('Found nothing worth carrying at ' + v.from + ' and moved on to ' + v.to + ', a bigger market.'); }
           d.loc = v.to; d.voy = null; clock += 1; continue;
         }
         var d20 = 1 + Math.floor(Math.random() * 20), tmL = travel[h.campaign_id], gale = seaFaring(hh) && tmL && dayDate(tmL, clock).m >= 12; if (gale) d20 = Math.max(1, d20 - 2);
@@ -12909,19 +12909,20 @@
         if (tr.mul === 0) { profit -= v.tons * v.buy * 0.25; hit = hullHit(hh, d, bx.reckless ? 0.5 : 0.25); }
         var pir = '', raided = 0, tmx = travel[h.campaign_id];
         if (h.kind === 'ship' && tmx && tr.mul > 0 && !/^(Rowboat|Fishing boat|River barge|Keelboat)$/.test(vesselName(hh))) {   // raiders: worst in the summer sailing season, scarcer in a convoy
-          var sea = seasonOf(tmx, clock), pb = sea === 'summer' ? 0.15 : sea === 'winter' ? 0.04 : 0.08;
-          var sst = shipStats(hh), atk = num(sst.fight, 0), dfn = num(sst.def, 0);   // a trader's guns and armour: attack scares raiders off, defense saves the cargo
-          pb = pb / (1 + 0.25 * atk);
-          if (Math.random() < pb * (v.convoy ? 0.25 : 1)) { var lostc = Math.round(v.tons * v.sell * Math.max(0.15, 0.35 - 0.05 * dfn)); profit -= lostc; raided = 1; pir = ' Brinewolves raided her and took ' + gp(lostc) + ' of the cargo.'; }
-          else if (v.convoy && Math.random() < pb) pir = ' Raiders eyed the convoy and thought better of it.';
+          var sea = seasonOf(tmx, clock), pb = sea === 'summer' ? 0.2 : sea === 'winter' ? 0.06 : 0.12, sst = shipStats(hh), atk = num(sst.fight, 0), dfn = num(sst.def, 0);
+          if (Math.random() < pb * (v.convoy ? 0.5 : 1)) {   // raiders find her: a risk-style contest, her attack and defense (and a convoy's guns) against the raiders' roll
+            var me = 1 + Math.floor(Math.random() * 20) + atk + dfn + (v.convoy ? 3 : 0), them = 1 + Math.floor(Math.random() * 20) + 3 + (sea === 'summer' ? 2 : 0), gap = me - them;
+            if (gap >= 0) pir = ' Raiders closed on her and were beaten off (' + me + ' to ' + them + ').';
+            else { var lostc = Math.round(v.tons * v.sell * Math.max(0.1, (gap >= -5 ? 0.2 : 0.35) - 0.04 * dfn)); profit -= lostc; raided = 1; pir = ' Brinewolves raided her (' + me + ' to ' + them + ') and took ' + gp(lostc) + ' of the cargo.' + (gap < -5 ? hullHit(hh, d, 0.15) : ''); }
+          }
         }
         profit = Math.round(profit); var cut = profit > 0 && boss ? Math.round(profit * 0.05) : 0; profit -= cut;
         var lone = num(v.loan, 0), msh = lone > 0 && profit > 0 ? Math.round(profit * Math.min(1, lone / Math.max(1, v.tons * v.buy)) * 0.25) : 0; profit -= msh; net += profit;
         var ret = v.paid ? Math.max(0, Math.round(v.tons * v.buy) + profit) : profit, owedM = lone + msh + num(d.mdebt, 0); d.mdebt = 0;
-        if (owedM > 0) { var pm = Math.min(Math.max(0, ret), owedM); ret -= pm; if (owedM - pm > 0) { d.mdebt = Math.round(owedM - pm); if (shown < 6) rep.push('The merchant is still owed ' + gp(d.mdebt) + ', taken from the next landing.'); } }
+        if (owedM > 0) { var pm = Math.min(Math.max(0, ret), owedM); ret -= pm; if (owedM - pm > 0) { d.mdebt = Math.round(owedM - pm); if (shown < 14) rep.push('The merchant is still owed ' + gp(d.mdebt) + ', taken from the next landing.'); } }
         walletPay(w, d, ret);
         d.vlog = d.vlog.concat([{ day: clock, from: v.from, to: v.to, good: v.good, tons: v.tons, profit: profit, roll: tr.label, d20: d20 }]).slice(-10);
-        if (shown < 6) { shown++; rep.push(v.tons + ' tons of ' + v.good.toLowerCase() + ', ' + v.from + ' to ' + v.to + ': ' + (raided ? 'raided at sea' : tr.label.toLowerCase()) + ', ' + (profit >= 0 ? 'made ' : 'lost ') + gp(Math.abs(profit)) + (cut ? ' after the captain’s cut' : '') + (msh ? ' and the merchant’s ' + gp(msh) : '') + ' (d20 ' + d20 + ').' + (gale ? ' Winter gales.' : '') + hit + pir); }
+        if (shown < 14) { shown++; rep.push(v.tons + ' tons of ' + v.good.toLowerCase() + ', ' + v.from + ' to ' + v.to + ': ' + (raided ? 'raided at sea' : tr.label.toLowerCase()) + ', ' + (profit >= 0 ? 'made ' : 'lost ') + gp(Math.abs(profit)) + (cut ? ' after the captain’s cut' : '') + (msh ? ' and the merchant’s ' + gp(msh) : '') + ' (d20 ' + d20 + ').' + (gale ? ' Winter gales.' : '') + hit + pir); }
         if (v.toId && tr.mul > 0) stockMove(h.campaign_id, v.toId, v.gc, v.tons);   // landed: the town has that much more (lost cargo never arrives)
         if (v.toId && profit > 0 && realm[h.campaign_id] && realm[h.campaign_id].econ) { var taken = (realm[h.campaign_id].hold || {})[v.toId], lordT = taken ? taken.to : distRule(h.campaign_id).lord[econDistrict(v.toId)], EE = realm[h.campaign_id].econ; if (lordT && EE.gold[lordT] != null) EE.gold[lordT] += Math.round(v.fee || 0); }   // the port fee goes to the lord
         d.loc = v.to; d.voy = null; clock += 1;
@@ -14781,7 +14782,7 @@
     var d = h.data || {};
     if (HOLD_MOVES[h.kind]) {
       var fundSel = canTouch(h) && (h.owner_char || dmView()) ? '<p class="note" style="margin:0 0 6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b>Funding</b> <select class="input" style="flex:1 1 200px;min-width:0" data-hfund="' + esc(h.id) + '" aria-label="Funding"><option value="own"' + (d.fund === 'merchant' ? '' : ' selected') + '>Own gold: keep all profit</option><option value="merchant"' + (d.fund === 'merchant' ? ' selected' : '') + '>Merchant partners: bigger cargo, they take a cut</option></select></p>' + (num(d.mdebt, 0) > 0 ? '<p class="note" style="margin:0 0 6px">Owes the merchants ' + gp(Math.round(d.mdebt)) + ', taken from the next landing.</p>' : '') : '';
-      fundSel += (canTouch(h) && (h.owner_char || dmView()) && h.kind === 'ship' ? '<label class="note" style="display:flex;gap:6px;align-items:center;margin:0 0 6px"><input type="checkbox" data-hconvoy="' + esc(h.id) + '"' + (d.convoy ? ' checked' : '') + '> Sail in convoy (5% of each cargo, raiders far less likely)</label>' : '');
+      fundSel += (canTouch(h) && (h.owner_char || dmView()) && h.kind === 'ship' ? '<label class="note" style="display:flex;gap:6px;align-items:center;margin:0 0 6px"><input type="checkbox" data-hconvoy="' + esc(h.id) + '"' + (d.convoy ? ' checked' : '') + '> Sail in convoy (5% of each cargo: fewer raiders find you, +3 if they do)</label>' : '');
       fundSel += (canTouch(h) && (h.owner_char || dmView()) && h.kind === 'caravan' ? '<label class="note" style="display:flex;gap:6px;align-items:center;margin:0 0 6px"><input type="checkbox" data-hcharter="' + esc(h.id) + '"' + (d.charterOn ? ' checked' : '') + '> Trade charter (' + gp(charterCost(h)) + ' a year, no tolls)' + (d.charter && num(d.charter.until, 0) > 0 ? ', paid to day ' + num(d.charter.until, 0) : '') + '</label>' : '');
       var bs = backstopsFor(h), owes = Object.keys(d.owes || {}).filter(function (k) { return d.owes[k] > 0.005; }).map(function (k) { var b = holdingById(k); return gp(Math.round(d.owes[k])) + ' to ' + (b ? b.name : 'a backstop'); });
       var sumTxt = (d.fund === 'merchant' ? 'Merchant partners' : 'Own gold') + (d.convoy && h.kind === 'ship' ? ' · convoy' : '') + (d.charterOn && h.kind === 'caravan' ? ' · charter' : '') + (bs.length ? ' · backstop' : '') + (Object.keys(d.owes || {}).some(function (k) { return d.owes[k] > 0.005; }) || num(d.mdebt, 0) > 0 ? ' · owes' : '');
