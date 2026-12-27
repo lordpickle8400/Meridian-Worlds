@@ -12910,7 +12910,9 @@
         var pir = '', raided = 0, tmx = travel[h.campaign_id];
         if (h.kind === 'ship' && tmx && tr.mul > 0 && !/^(Rowboat|Fishing boat|River barge|Keelboat)$/.test(vesselName(hh))) {   // raiders: worst in the summer sailing season, scarcer in a convoy
           var sea = seasonOf(tmx, clock), pb = sea === 'summer' ? 0.15 : sea === 'winter' ? 0.04 : 0.08;
-          if (Math.random() < pb * (v.convoy ? 0.25 : 1)) { var lostc = Math.round(v.tons * v.sell * 0.35); profit -= lostc; raided = 1; pir = ' Brinewolves raided her and took a third of the cargo (' + gp(lostc) + ').'; }
+          var sst = shipStats(hh), atk = num(sst.fight, 0), dfn = num(sst.def, 0);   // a trader's guns and armour: attack scares raiders off, defense saves the cargo
+          pb = pb / (1 + 0.25 * atk);
+          if (Math.random() < pb * (v.convoy ? 0.25 : 1)) { var lostc = Math.round(v.tons * v.sell * Math.max(0.15, 0.35 - 0.05 * dfn)); profit -= lostc; raided = 1; pir = ' Brinewolves raided her and took ' + gp(lostc) + ' of the cargo.'; }
           else if (v.convoy && Math.random() < pb) pir = ' Raiders eyed the convoy and thought better of it.';
         }
         profit = Math.round(profit); var cut = profit > 0 && boss ? Math.round(profit * 0.05) : 0; profit -= cut;
@@ -14420,7 +14422,7 @@
     if (h.kind === 'siege') { var se = SIEGE[vesselName(h)] || {}; bits.push('attack ' + st.attack); bits.push(se.mi ? 'hauled ' + se.mi + ' mi a day' : 'built where it stands'); }
     if (h.kind === 'airship') { var vo = vesselOf(h) || {}; bits.push('flies to ' + (num(vo.ceiling, 0) + num(st.ceiling, 0)) + ' m'); }
     if (st.def) bits.push('defense ' + st.def);
-    if (st.fight) bits.push('fight ' + st.fight);
+    if (st.fight) bits.push((d.mode === 'trading' && (h.kind === 'ship' || h.kind === 'airship') ? 'attack ' : 'fight ') + st.fight);
     var royal = [d.marque ? 'letter of marque' : '', d.commission ? 'king’s commission' : ''].filter(Boolean);
     var html = '<p class="note" style="margin:0 0 6px">' + (st.cls ? '<b>' + esc(st.cls) + '.</b> ' : '') + (bits.length ? esc(bits.join(' · ')) + '. ' : '') + (royal.length ? 'Holds a ' + esc(royal.join(' and a ')) + '.' : '') + '</p>';
     var fits = d.fits || [], rows = [];
