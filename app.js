@@ -12841,7 +12841,7 @@
     return out;
   }
   function legGuess(h, m, a, b) {
-    var sp = h.kind === 'caravan' ? 18 : Number((vesselOf(h) || {}).mi || 24), slow = h.kind === 'caravan' && trainOf(h).slow ? 0.75 : 1;
+    var sp = h.kind === 'caravan' ? 18 : Number((vesselOf(h) || {}).mi || 24) * Math.max(0.4, 1 + num(shipStats(h).speed, 0)), slow = h.kind === 'caravan' && trainOf(h).slow ? 0.75 : 1;
     return Math.max(1, Math.ceil(mapMiles(m, a.x, a.y, b.x, b.y) * (h.kind === 'caravan' ? 1.2 : 1.25) / Math.max(1, sp * slow)));
   }
   // Days for the leg, or null if wagons have no road between them.
@@ -13559,7 +13559,7 @@
       speed = Number(((r.speeds['Normal Road'] || {})[wm]) || 18);
     } else {
       if (!v) return null;
-      t2.mode = v.name; t2.weather = 'Fair'; speed = Number(v.mi || 24);
+      t2.mode = v.name; t2.weather = 'Fair'; speed = Number(v.mi || 24) * Math.max(0.4, 1 + num(shipStats(h).speed, 0));   // rigging, sheathing and trim-vanes shorten the leg
     }
     var grid = grids[m.id], route = grid ? findRoute(m, grid, t2, from.x, from.y, to.x, to.y) : null;
     var slow = h.kind === 'caravan' && trainOf(h).slow ? 0.75 : 1;
