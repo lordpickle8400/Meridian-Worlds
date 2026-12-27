@@ -1660,3 +1660,6 @@ input.input.mini[id^="hlevy-"] { width: 104px; }
 body:has(.ask-wrap) .sheet-fab, body:has(.ask-wrap) #helper { display: none; }
 body:has(.m-sheet) .sheet-fab, body:has(.m-sheet) #helper, body:has(#tp-label) .sheet-fab, body:has(#tp-label) #helper { display: none; }
 
+
+/* leave room under the page so the floating sheet and helper buttons never cover text */
+#view { padding-bottom: 96px; }

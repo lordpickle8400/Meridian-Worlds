@@ -3676,6 +3676,8 @@
       case 'join': return renderJoin();
       case 'rules': return renderRules(r.arg);
       case 'spells': return renderSpells();
+      case 'party': return renderCharacters();
+      case 'supplies': return renderSupplies();
       case 'holdings': return renderHoldings(r.arg);
       case 'chronicle': return renderChronicle(r.arg);
       case 'webs': return renderWebs(r.arg);
@@ -14045,7 +14047,7 @@
     if (HOLD_LAND[h.kind]) parts.push('Earns ~' + gp(Math.round(inc)));
     else if (h.kind === 'vassal') parts.push('Pays ~' + gp(inc) + ' in dues');
     else if (st.mode === 'trading' && autoTrades(h)) parts.push(h.kind === 'caravan' && trainOf(h).rolling < WAGON.min ? 'Too few wagons to trade (' + WAGON.min + ' needed)' : 'Trades its own routes on a ' + gp(tradeFloat(h)) + ' float');
-    else if (st.mode === 'trading') parts.push(inc ? 'Trades for ~' + gp(Math.round(inc)) + ' on a fair run' : 'Too few wagons to trade (' + WAGON.min + ' needed)');
+    else if (st.mode === 'trading') parts.push(inc ? 'Trades for ~' + gp(Math.round(inc)) + ' on a fair run' : h.kind === 'caravan' ? 'Too few wagons to trade (' + WAGON.min + ' needed)' : 'Trades its own routes on a ' + gp(tradeFloat(h)) + ' float');
     else if (st.mode === 'raiding') parts.push('Raids: anything from a beating to ~' + gp(Math.round(Number(d.income || 0) * 4)));
     else if (st.mode === 'crown') parts.push('The crown pays ' + gp(crownPay(h)));
     var wages = unitsOf(h).reduce(function (s, u) { return s + unitWages(h, u); }, 0);
@@ -17780,6 +17782,7 @@
       case 'hold-orders': case 'hold-orders-letter': var hor = holdingById(el.getAttribute('data-id')); if (hor) holdOrders(hor, act === 'hold-orders-letter'); break;
       case 'hold-fate': var hfh = holdingById(el.getAttribute('data-id')); if (hfh) holdFate(hfh, el.getAttribute('data-fate')); break;
       case 'hold-reveal': var hrv = holdingById(el.getAttribute('data-id')); if (hrv) holdReveal(hrv); break;
+      case 'sheet-fab': if (SHEET_OPEN) sheetClose(); else sheetOpen(); break;
       case 'hold-ransom': var hrn = holdingById(el.getAttribute('data-id')); if (hrn) holdRansom(hrn); break;
       case 'hold-magic': var hmg = holdingById(el.getAttribute('data-id')); if (hmg) holdMagic(hmg); break;
       case 'hold-backstop': var hbo = holdingById(el.getAttribute('data-id')); if (hbo) saveHolding(hbo, { backstop: !!el.checked }).then(function () { toast(el.checked ? hbo.name + ' will back your traders' : hbo.name + ' no longer backs your traders'); render(); }).catch(function (e) { fail(e); }); break;
@@ -20692,6 +20695,29 @@
   var SHEET_OPEN = false;
   var FAB_PAGE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M10 12h5M10 16h5"/></svg>';
   var FAB_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  function sheetTarget() {
+    var camp = activeCamp(), mine = characters.filter(function (c) { return c.owner_id === uid() && (!camp || c.campaign_id === camp.id); });
+    if (mine.length === 1) return '#/c/' + encodeURIComponent(mine[0].id);
+    var last = readLocal('av-last-char'), pick = mine.filter(function (c) { return c.id === last; })[0];
+    return pick ? '#/c/' + encodeURIComponent(pick.id) : '#/characters';
+  }
+  function sheetOpen() {
+    var ov = document.getElementById('sheet-ov');
+    if (!ov) {
+      ov = document.createElement('div'); ov.id = 'sheet-ov'; ov.className = 'sheet-ov';
+      ov.innerHTML = '<div class="so-panel"><iframe class="so-frame" title="Character sheet"></iframe></div>';
+      ov.addEventListener('click', function (e) { if (e.target === ov) sheetClose(); });
+      document.body.appendChild(ov);
+    }
+    ov.querySelector('iframe').src = location.pathname + '?embed=1' + sheetTarget();
+    ov.hidden = false; SHEET_OPEN = true; sheetSync();
+  }
+  function sheetClose() {
+    var ov = document.getElementById('sheet-ov'); if (!ov) return;
+    ov.hidden = true; ov.querySelector('iframe').src = 'about:blank'; SHEET_OPEN = false; sheetSync();
+    var y = window.scrollY;
+    loadCharacters().then(function () { render(); window.scrollTo(0, y); }, function () {});
+  }
   function keepScroll() {
     var y = null; try { y = sessionStorage.getItem('av-keep-y'); sessionStorage.removeItem('av-keep-y'); } catch (e) {}
     if (y != null && +y > 0) setTimeout(function () { window.scrollTo(0, +y); }, 250);
