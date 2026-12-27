@@ -12813,12 +12813,12 @@
     (markers[m.id] || []).filter(function (mk) { return mk.kind === 'toll'; }).forEach(function (tw) {
       var ax = A.x * W, ay = A.y * ratio * W, bx = B.x * W, by = B.y * ratio * W, px = tw.x * W, py = tw.y * ratio * W, vx = bx - ax, vy = by - ay, len2 = vx * vx + vy * vy;
       var u = len2 ? Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / len2)) : 0;
-      if (Math.hypot(ax + vx * u - px, ay + vy * u - py) <= TOLL_MILES) { out.cp += tollOf(tw).mount * 10 * wag; out.names.push(tw.label || 'a toll bridge'); }   // a loaded wagon pays ten times a rider }
+      if (Math.hypot(ax + vx * u - px, ay + vy * u - py) <= 6) { out.cp += tollOf(tw).mount * 10 * wag; out.names.push(tw.label || 'a toll bridge'); }   // a loaded wagon pays ten times a rider }
     });
     out.cp = Math.round(out.cp) / 100;
     return out;
   }
-  function charterCost(h) { return 5 * Math.max(1, trainOf(h).rolling); }
+  function charterCost(h) { return 100 * Math.max(1, trainOf(h).rolling); }
   // The open sea never shuts here (mild, wet coasts), but winter brings gales, and the Mournfells fog lies thick off its ports from the Eighth to the Tenth month.
   function seaFaring(h) { return h.kind === 'ship' && !/^(Rowboat|Fishing boat|River barge|Keelboat)$/.test(vesselName(h)); }
   function foggyPort(aid) { var r = evRegion(aid); return r.indexOf('mournfells') >= 0 || r.indexOf('strait') >= 0; }
@@ -14882,7 +14882,7 @@
       if (!rep.length && !net) return;
       rep.push((landed ? 'Paid on arrival. ' : '') + 'Coffer: ' + gp(cof) + '.');
       d.reports = (d.reports || []).concat([{ day: day, text: rep }]).slice(-6);
-      jobs.push(function () { return saveHolding(h, d).then(function () { toast(landed ? h.name + ': cargo landed, ' + (net >= 0 ? '+' : '−') + gp(Math.abs(net)) : h.name + ' sailed with a new cargo'); }); });
+      jobs.push(function () { return saveHolding(h, d).then(function () { toast(landed ? h.name + ': cargo landed, ' + (net >= 0 ? '+' : '−') + gp(Math.abs(net)) : h.name + (h.kind === 'caravan' ? ' set out with a new cargo' : ' sailed with a new cargo')); }); });
     });
     if (!jobs.length) return;
     ui.arrRun[campId] = 1;
