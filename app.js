@@ -12791,7 +12791,7 @@
   function holdTons(h) { return Math.round(((h.data || {}).hold || []).reduce(function (s, x) { return s + Number(x.t || 0); }, 0) * 10) / 10; }
   function tradeFloat(h) {
     var d = h.data || {}; if (d.float != null && d.float !== '') return Math.max(0, Number(d.float));
-    if (h.kind === 'caravan') return 320 * trainOf(h).rolling;
+    if (h.kind === 'caravan') { var fl = 0; wagonsOf(h).forEach(function (w) { var ws = wagonStat(h, w); if (ws.hp > 0 && !ws.building) fl += 320 * (ws.ty.profit ? ws.profit / ws.ty.profit : 1); }); return Math.round(fl); }   // wheels, covered wagons and the right team stretch what the train can afford to carry
     return Math.round((TRADE_FLOAT[vesselName(h)] || fitBasis(h) * 0.15) * (1 + shipStats(h).profit));
   }
   var TRADE_DAY = null;
