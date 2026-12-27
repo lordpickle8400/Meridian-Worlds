@@ -14108,7 +14108,7 @@
       (HOLD_LAND[h.kind] && dm ? '<p class="note" style="margin:0 0 6px">Prosperity ' + (num(d.prosper, 0) > 0 ? '+' : '') + num(d.prosper, 0) + ' of ±3 toward the next step.</p>' : '') +
       '<div class="tbl">' + moods + '</div>' + (d.notes ? '<p class="note">' + esc(d.notes) + '</p>' : '');
     var reps = (d.reports || []).slice().reverse();
-    if (reps.length) html += '<div class="report"><p class="note" style="margin:8px 0 2px"><b>Latest report, ' + esc(campDate(h.campaign_id, reps[0].day)) + '</b></p><p class="note" style="margin:0">' + esc((reps[0].text || []).join(' ')) + '</p>' +
+    if (reps.length) html += '<div class="report"><p class="note" style="margin:8px 0 2px"><b>Latest report, ' + esc(campDate(h.campaign_id, reps[0].day)) + '</b></p><div class="note" style="margin:0">' + (function () { var tx = reps[0].text || []; if (tx.length <= 5) return esc(tx.join(' ')); return '<details><summary class="note">' + (tx.length - 4) + ' earlier lines this month</summary>' + esc(tx.slice(0, tx.length - 4).join(' ')) + '</details>' + esc(tx.slice(-4).join(' ')); })() + '</div>' +
       (reps.length > 1 ? '<details><summary class="note">Earlier reports</summary>' + reps.slice(1).map(function (rp) { return '<p class="note" style="margin:6px 0 0"><b>' + esc(campDate(h.campaign_id, rp.day)) + ':</b> ' + esc((rp.text || []).join(' ')) + '</p>'; }).join('') + '</details>' : '') + '</div>';
     if (canTouch(h)) {
       var away = holdAway(h);
@@ -14781,8 +14781,10 @@
       fundSel += (canTouch(h) && (h.owner_char || dmView()) && h.kind === 'ship' ? '<label class="note" style="display:flex;gap:6px;align-items:center;margin:0 0 6px"><input type="checkbox" data-hconvoy="' + esc(h.id) + '"' + (d.convoy ? ' checked' : '') + '> Sail in convoy (5% of each cargo, raiders far less likely)</label>' : '');
       fundSel += (canTouch(h) && (h.owner_char || dmView()) && h.kind === 'caravan' ? '<label class="note" style="display:flex;gap:6px;align-items:center;margin:0 0 6px"><input type="checkbox" data-hcharter="' + esc(h.id) + '"' + (d.charterOn ? ' checked' : '') + '> Trade charter (' + gp(charterCost(h)) + ' a year, no tolls)' + (d.charter && num(d.charter.until, 0) > 0 ? ', paid to day ' + num(d.charter.until, 0) : '') + '</label>' : '');
       var bs = backstopsFor(h), owes = Object.keys(d.owes || {}).filter(function (k) { return d.owes[k] > 0.005; }).map(function (k) { var b = holdingById(k); return gp(Math.round(d.owes[k])) + ' to ' + (b ? b.name : 'a backstop'); });
-      if (!bs.length && !owes.length) return fundSel;
-      return fundSel + '<p class="note" style="margin:0 0 6px">Backstop: ' + (bs.length ? esc(bs.map(function (b) { return b.name; }).join(', ')) + ' will lend what it can spare.' : 'none right now.') + (owes.length ? ' Owes ' + esc(owes.join(', ')) + ', repaid from the next landing.' : '') + '</p>';
+      var sumTxt = (d.fund === 'merchant' ? 'Merchant partners' : 'Own gold') + (d.convoy && h.kind === 'ship' ? ' · convoy' : '') + (d.charterOn && h.kind === 'caravan' ? ' · charter' : '') + (bs.length ? ' · backstop' : '') + (Object.keys(d.owes || {}).some(function (k) { return d.owes[k] > 0.005; }) || num(d.mdebt, 0) > 0 ? ' · owes' : '');
+      var wrapO = function (inner) { return '<details class="trade-opts" data-optid="' + esc(h.id) + '"' + ((ui.optsOpen || {})[h.id] ? ' open' : '') + ' style="margin:6px 0"><summary class="note">Trade options · ' + esc(sumTxt) + '</summary>' + inner + '</details>'; };
+      if (!bs.length && !owes.length) return wrapO(fundSel);
+      return wrapO(fundSel + '<p class="note" style="margin:0 0 6px">Backstop: ' + (bs.length ? esc(bs.map(function (b) { return b.name; }).join(', ')) + ' will lend what it can spare.' : 'none right now.') + (owes.length ? ' Owes ' + esc(owes.join(', ')) + ', repaid from the next landing.' : '') + '</p>');
     }
     if (h.kind === 'vassal' || !canTouch(h) || (!h.owner_char && !dmView())) return '';
     return '<label class="note" style="display:flex;gap:6px;align-items:center;margin:0 0 6px"><input type="checkbox" data-act="hold-backstop" data-id="' + esc(h.id) + '"' + (d.backstop ? ' checked' : '') + '> Backstop for my traders (caravans, ships, airships can borrow what this can spare)</label>';
@@ -18446,6 +18448,7 @@
 
   // Recalculate derived numbers once a field is finished.
   document.addEventListener('input', function (e) { var t = e.target; if (t && t.hasAttribute && t.hasAttribute('data-dp')) dayPromptInput(t); });
+  document.addEventListener('toggle', function (e) { var t = e.target; if (t && t.getAttribute && t.getAttribute('data-optid')) { ui.optsOpen = ui.optsOpen || {}; ui.optsOpen[t.getAttribute('data-optid')] = !!t.open; } }, true);
   document.addEventListener('change', function (e) {
     var t = e.target;
     if (t.hasAttribute && t.hasAttribute('data-hconvoy')) { var hv = holdingById(t.getAttribute('data-hconvoy')); if (hv) saveHolding(hv, { convoy: !!t.checked }).then(function () { toast(t.checked ? 'The next cargo sails in convoy' : 'Sailing alone'); render(); }); return; }
