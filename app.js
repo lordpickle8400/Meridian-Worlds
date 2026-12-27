@@ -12985,6 +12985,7 @@
   }
   function tradeStatus(h) {
     var d = h.data || {};
+    if (d.missing) return d.missing.kind === 'ransom' ? 'Held by raiders for ' + gp(d.missing.ransom) : 'Overdue, no word of her';
     if (d.voy && !d.voy.tons) return 'Moving on, empty, ' + d.voy.from + ' to ' + d.voy.to + ', due day ' + d.voy.arrive;
     if (d.voy) return 'Trading: ' + d.voy.tons + ' tons of ' + d.voy.good.toLowerCase() + ', ' + d.voy.from + ' to ' + d.voy.to + ', due day ' + d.voy.arrive;
     return 'Out trading' + (d.port ? ' from ' + d.port : '') + (d.loc && d.loc !== d.port ? ', docked at ' + d.loc : '');
