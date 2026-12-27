@@ -12891,6 +12891,11 @@
   // Runs the voyages between two days. Mutates d (position, cargo in the hold, the voyage log) and returns the month's net. w is the ship's wallet (its coffer, plus any backstop).
   function autoTrade(h, d, from, to, rep, w) {
     var hh = { kind: h.kind, campaign_id: h.campaign_id, data: d }, spots = tradeSpots(hh), boss = bossOf(h), bx = bossFx(hh), net = 0, clock = Math.max(from, num(d.tclock, from)), shown = 0, why = cantSail(hh);
+    if (d.missing) {
+      var ms = d.missing;
+      if (ms.kind === 'limp' && to >= num(ms.back, 0)) { clock = Math.max(clock, num(ms.back, 0)); d.loc = ms.from || d.loc; d.missing = null; d.voy = null; rep.push('She limped home to ' + d.loc + ', overdue and battered.' + hullHit(hh, d, 0.6)); why = cantSail(hh); }
+      else { d.tclock = to; return 0; }
+    }
     if (why) { rep.push('Laid up, nothing traded: ' + why.toLowerCase()); d.tclock = to; return 0; }
     if (h.kind === 'caravan' && trainOf(hh).rolling < WAGON.min) { rep.push('Too few wagons rolling to trade (' + WAGON.min + ' needed).'); d.tclock = to; return 0; }
     d.vlog = d.vlog || []; d.loc = d.loc || d.port || d.at;
@@ -12911,8 +12916,13 @@
         if (h.kind === 'ship' && tmx && tr.mul > 0 && !/^(Rowboat|Fishing boat|River barge|Keelboat)$/.test(vesselName(hh))) {   // raiders: worst in the summer sailing season, scarcer in a convoy
           var sea = seasonOf(tmx, clock), pb = sea === 'summer' ? 0.2 : sea === 'winter' ? 0.06 : 0.12, sst = shipStats(hh), atk = num(sst.fight, 0), dfn = num(sst.def, 0);
           if (Math.random() < pb * (v.convoy ? 0.5 : 1)) {   // raiders find her: a risk-style contest, her attack and defense (and a convoy's guns) against the raiders' roll
-            var me = 1 + Math.floor(Math.random() * 20) + atk + dfn + (v.convoy ? 3 : 0), them = 1 + Math.floor(Math.random() * 20) + 3 + (sea === 'summer' ? 2 : 0), gap = me - them;
+            var nat = 1 + Math.floor(Math.random() * 20), me = nat + atk + dfn + (v.convoy ? 3 : 0), them = 1 + Math.floor(Math.random() * 20) + 3 + (sea === 'summer' ? 2 : 0), gap = me - them;
             if (gap >= 0) pir = ' Raiders closed on her and were beaten off (' + me + ' to ' + them + ').';
+            else if (gap <= -11 || nat === 1) {   // the worst: she goes missing with her cargo
+              profit = -Math.round(v.tons * v.buy); raided = 1;
+              if (Math.random() < 0.55) { d.missing = { kind: 'limp', back: clock + 21, from: v.from, since: clock }; pir = ' Brinewolves overran her (' + me + ' to ' + them + ') and the cargo is gone. She is overdue: nothing has been heard.'; }
+              else { var ran = Math.round(fitBasis(hh) * 0.3); d.missing = { kind: 'ransom', ransom: ran, since: clock }; pir = ' Brinewolves took her (' + me + ' to ' + them + '), cargo and all. A message comes: ' + gp(ran) + ' ransom.'; }
+            }
             else { var lostc = Math.round(v.tons * v.sell * Math.max(0.1, (gap >= -5 ? 0.2 : 0.35) - 0.04 * dfn)); profit -= lostc; raided = 1; pir = ' Brinewolves raided her (' + me + ' to ' + them + ') and took ' + gp(lostc) + ' of the cargo.' + (gap < -5 ? hullHit(hh, d, 0.15) : ''); }
           }
         }
@@ -12926,6 +12936,7 @@
         if (v.toId && tr.mul > 0) stockMove(h.campaign_id, v.toId, v.gc, v.tons);   // landed: the town has that much more (lost cargo never arrives)
         if (v.toId && profit > 0 && realm[h.campaign_id] && realm[h.campaign_id].econ) { var taken = (realm[h.campaign_id].hold || {})[v.toId], lordT = taken ? taken.to : distRule(h.campaign_id).lord[econDistrict(v.toId)], EE = realm[h.campaign_id].econ; if (lordT && EE.gold[lordT] != null) EE.gold[lordT] += Math.round(v.fee || 0); }   // the port fee goes to the lord
         d.loc = v.to; d.voy = null; clock += 1;
+        if (d.missing) break;
         if (cantSail({ kind: h.kind, campaign_id: h.campaign_id, data: d })) { rep.push('Laid up at ' + v.to + ' after that.'); break; }
         continue;
       }
@@ -13464,6 +13475,7 @@
   var RAID_ROLL = [[3, 0, 'Took a beating'], [8, 0, 'Nothing worth taking'], [14, 1.5, 'Took a prize'], [19, 2.5, 'A fat prize'], [99, 4, 'A treasure ship']];
   function cantSail(h) {
     var d = h.data || {};
+    if (d.missing) return d.missing.kind === 'ransom' ? 'Held by raiders for ' + gp(d.missing.ransom) + '.' : 'Overdue: no word of her.';
     if (h.kind === 'airship' && !d.gnome) return 'Grounded: no gnome first mate or technician aboard.';
     if (shipStats(h).fitting.length) return 'In the yard: ' + shipStats(h).fitting.map(function (f) { return f.name.toLowerCase(); }).join(', ') + ' being fitted.';
     var tt = travel[h.campaign_id]; if (d.repair && num(d.repair.done, 0) > (tt ? tt.day : 0)) return 'In the yard for repairs.';
@@ -14107,7 +14119,7 @@
       '<p class="note" style="margin:0 0 6px">' + esc(holdStatusText(h)) + '</p>' +
       '<p class="note" style="margin:0 0 6px">' + esc(holdMonthLine(h)) + '</p>' +
       (warn ? '<p class="err" style="margin:0 0 6px">' + esc(warn) + '</p>' : '') + (h.kind === 'caravan' ? caravanHtml(h) : statHtml(h) + fitHtml(h)) +
-      '<div class="vitals sum">' + vital('Owner', ownerName(h).replace(/’s$/, '')) + vital('Coffer', gp(cofferOf(h))) + '</div>' + bossHtml(camp, h) + tradeHtml(camp, h) + courierHtml(h) + backstopHtml(h) + landHtml(h) +
+      '<div class="vitals sum">' + vital('Owner', ownerName(h).replace(/’s$/, '')) + vital('Coffer', gp(cofferOf(h))) + '</div>' + bossHtml(camp, h) + tradeHtml(camp, h) + missingHtml(h) + courierHtml(h) + backstopHtml(h) + landHtml(h) +
       (HOLD_LAND[h.kind] && dm ? '<p class="note" style="margin:0 0 6px">Prosperity ' + (num(d.prosper, 0) > 0 ? '+' : '') + num(d.prosper, 0) + ' of ±3 toward the next step.</p>' : '') +
       '<div class="tbl">' + moods + '</div>' + (d.notes ? '<p class="note">' + esc(d.notes) + '</p>' : '');
     var reps = (d.reports || []).slice().reverse();
@@ -14777,6 +14789,24 @@
     var d = h.data || {}, hh = { kind: h.kind, campaign_id: h.campaign_id, data: d }, b = bossOf(h);
     if (b && b.reserve != null) return Number(b.reserve);
     return Math.round((unitsOf(hh).reduce(function (s, u) { return s + unitWages(hh, u); }, 0) + upkeepOf(hh)) * 3);
+  }
+  function missingHtml(h) {
+    var d = h.data || {}, ms = d.missing; if (!ms) return '';
+    var can = canTouch(h) && (h.owner_char || dmView());
+    if (ms.kind === 'ransom') return '<div class="group-box" style="margin:8px 0"><p class="note" style="margin:0 0 4px"><b>Held by raiders.</b> They want ' + gp(ms.ransom) + ' for her.</p>' + (can ? '<div class="actions tight"><button type="button" class="btn small" data-act="hold-ransom" data-id="' + esc(h.id) + '">Pay the ransom</button></div>' : '') + '</div>';
+    return '<div class="group-box" style="margin:8px 0"><p class="note" style="margin:0"><b>Overdue.</b> No word of her. If she lives, she should limp home around day ' + num(ms.back, 0) + '.</p></div>';
+  }
+  function holdRansom(h) {
+    var d = h.data || {}, ms = d.missing; if (!ms || ms.kind !== 'ransom') return;
+    var t = travel[h.campaign_id], day = t ? t.day : 0, fw = newWallet(h, cofferOf(h)), fd = { owes: clone(d.owes || {}) };
+    if (fundsOf(fw) < ms.ransom) return toast('The coffer' + (fw.bs.length ? ' and its backstop' : '') + ' needs ' + gp(ms.ransom) + ' for the ransom.');
+    walletTake(fw, fd, ms.ransom);
+    var nd = clone(d), hit = hullHit({ kind: h.kind, campaign_id: h.campaign_id, data: nd }, nd, 0.3);
+    var patch = { coffer: Math.round(fw.cof * 100) / 100, missing: null, hp: nd.hp, reports: (d.reports || []).concat([{ day: day, text: ['Paid the raiders ' + gp(ms.ransom) + '. She sails home, battered.' + hit] }]).slice(-6) };
+    if (Object.keys(fw.drawn).length) patch.owes = fd.owes;
+    saveHolding(h, patch).then(function () {
+      return Promise.all(walletChanges(fw).map(function (c) { var bh = holdingById(c.hid); return bh ? saveHolding(bh, { coffer: Math.round((cofferOf(bh) + c.amt) * 100) / 100, reports: ((bh.data || {}).reports || []).concat([{ day: day, text: ['Lent ' + gp(-c.amt) + ' to ' + h.name + ' for a ransom.'] }]).slice(-6) }) : null; }));
+    }).then(function () { return loadHoldings(); }).then(function () { toast('Ransom paid. ' + h.name + ' is free'); render(); }).catch(function (e) { fail(e, 'Could not pay the ransom.'); });
   }
   function backstopHtml(h) {
     var d = h.data || {};
@@ -17728,6 +17758,7 @@
       case 'hold-stow': var hst = holdingById(el.getAttribute('data-id')); if (hst) holdStow(hst); break;
       case 'hold-unstow': var hus = holdingById(el.getAttribute('data-id')); if (hus) holdUnstow(hus, num(el.getAttribute('data-i'), 0)); break;
       case 'hold-orders': case 'hold-orders-letter': var hor = holdingById(el.getAttribute('data-id')); if (hor) holdOrders(hor, act === 'hold-orders-letter'); break;
+      case 'hold-ransom': var hrn = holdingById(el.getAttribute('data-id')); if (hrn) holdRansom(hrn); break;
       case 'hold-magic': var hmg = holdingById(el.getAttribute('data-id')); if (hmg) holdMagic(hmg); break;
       case 'hold-backstop': var hbo = holdingById(el.getAttribute('data-id')); if (hbo) saveHolding(hbo, { backstop: !!el.checked }).then(function () { toast(el.checked ? hbo.name + ' will back your traders' : hbo.name + ' no longer backs your traders'); render(); }).catch(function (e) { fail(e); }); break;
       case 'hold-excess': var hxo = holdingById(el.getAttribute('data-id')); if (hxo) holdSendExcess(hxo); break;
