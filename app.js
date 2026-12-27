@@ -12920,8 +12920,8 @@
             if (gap >= 0) pir = ' Raiders closed on her and were beaten off (' + me + ' to ' + them + ').';
             else if (gap <= -11 || nat === 1) {   // the worst: she goes missing with her cargo
               profit = -Math.round(v.tons * v.buy); raided = 1;
-              if (Math.random() < 0.55) { d.missing = { kind: 'limp', back: clock + 21, from: v.from, since: clock }; pir = ' Brinewolves overran her (' + me + ' to ' + them + ') and the cargo is gone. She is overdue: nothing has been heard.'; }
-              else { var ran = Math.round(fitBasis(hh) * 0.3); d.missing = { kind: 'ransom', ransom: ran, since: clock }; pir = ' Brinewolves took her (' + me + ' to ' + them + '), cargo and all. A message comes: ' + gp(ran) + ' ransom.'; }
+              d.missing = { kind: 'decide', from: v.from, since: clock, ransom: Math.round(fitBasis(hh) * 0.3), roll: me + ' to ' + them, hint: Math.random() < 0.55 ? 'limp' : 'ransom' };
+              pir = ' Brinewolves overran her (' + me + ' to ' + them + ') and the cargo is gone. She is overdue: nothing has been heard. The DM decides her fate.';
             }
             else { var lostc = Math.round(v.tons * v.sell * Math.max(0.1, (gap >= -5 ? 0.2 : 0.35) - 0.04 * dfn)); profit -= lostc; raided = 1; pir = ' Brinewolves raided her (' + me + ' to ' + them + ') and took ' + gp(lostc) + ' of the cargo.' + (gap < -5 ? hullHit(hh, d, 0.15) : ''); }
           }
@@ -12985,7 +12985,7 @@
   }
   function tradeStatus(h) {
     var d = h.data || {};
-    if (d.missing) return d.missing.kind === 'ransom' ? 'Held by raiders for ' + gp(d.missing.ransom) : 'Overdue, no word of her';
+    if (d.missing) return d.missing.kind === 'lost' ? 'Lost at sea: the DM will say more.' : d.missing.kind === 'ransom' ? 'Held by raiders for ' + gp(d.missing.ransom) : 'Overdue, no word of her';
     if (d.voy && !d.voy.tons) return 'Moving on, empty, ' + d.voy.from + ' to ' + d.voy.to + ', due day ' + d.voy.arrive;
     if (d.voy) return 'Trading: ' + d.voy.tons + ' tons of ' + d.voy.good.toLowerCase() + ', ' + d.voy.from + ' to ' + d.voy.to + ', due day ' + d.voy.arrive;
     return 'Out trading' + (d.port ? ' from ' + d.port : '') + (d.loc && d.loc !== d.port ? ', docked at ' + d.loc : '');
@@ -13476,7 +13476,7 @@
   var RAID_ROLL = [[3, 0, 'Took a beating'], [8, 0, 'Nothing worth taking'], [14, 1.5, 'Took a prize'], [19, 2.5, 'A fat prize'], [99, 4, 'A treasure ship']];
   function cantSail(h) {
     var d = h.data || {};
-    if (d.missing) return d.missing.kind === 'ransom' ? 'Held by raiders for ' + gp(d.missing.ransom) + '.' : 'Overdue: no word of her.';
+    if (d.missing) return d.missing.kind === 'lost' ? 'Lost at sea: the DM will say more.' : d.missing.kind === 'ransom' ? 'Held by raiders for ' + gp(d.missing.ransom) + '.' : 'Overdue: no word of her.';
     if (h.kind === 'airship' && !d.gnome) return 'Grounded: no gnome first mate or technician aboard.';
     if (shipStats(h).fitting.length) return 'In the yard: ' + shipStats(h).fitting.map(function (f) { return f.name.toLowerCase(); }).join(', ') + ' being fitted.';
     var tt = travel[h.campaign_id]; if (d.repair && num(d.repair.done, 0) > (tt ? tt.day : 0)) return 'In the yard for repairs.';
@@ -14795,7 +14795,17 @@
     var d = h.data || {}, ms = d.missing; if (!ms) return '';
     var can = canTouch(h) && (h.owner_char || dmView());
     if (ms.kind === 'ransom') return '<div class="group-box" style="margin:8px 0"><p class="note" style="margin:0 0 4px"><b>Held by raiders.</b> They want ' + gp(ms.ransom) + ' for her.</p>' + (can ? '<div class="actions tight"><button type="button" class="btn small" data-act="hold-ransom" data-id="' + esc(h.id) + '">Pay the ransom</button></div>' : '') + '</div>';
+    if (ms.kind === 'decide') return '<div class="group-box" style="margin:8px 0"><p class="note" style="margin:0 0 4px"><b>Overdue.</b> No word of her.' + (dmView() ? ' The raid roll was ' + esc(ms.roll) + ' and leans toward <b>' + (ms.hint === 'ransom' ? 'ransom' : 'limping home') + '</b>. Talk it over with the party, then pick:' : ' The DM will say what became of her.') + '</p>' + (dmView() ? '<div class="actions tight"><button type="button" class="btn small" data-act="hold-fate" data-fate="ransom" data-id="' + esc(h.id) + '">Held for ransom (' + gp(ms.ransom) + ')</button> <button type="button" class="btn small" data-act="hold-fate" data-fate="limp" data-id="' + esc(h.id) + '">Limps home (3 weeks)</button> <button type="button" class="btn small" data-act="hold-fate" data-fate="lost" data-id="' + esc(h.id) + '">Lost at sea</button></div>' : '') + '</div>';
+    if (ms.kind === 'lost') return '<div class="group-box" style="margin:8px 0"><p class="note" style="margin:0 0 4px"><b>Lost at sea.</b> Nothing more is known.</p>' + (dmView() ? '<div class="actions tight"><button type="button" class="btn small" data-act="hold-fate" data-fate="limp" data-id="' + esc(h.id) + '">She turns up after all</button></div>' : '') + '</div>';
     return '<div class="group-box" style="margin:8px 0"><p class="note" style="margin:0"><b>Overdue.</b> No word of her. If she lives, she should limp home around day ' + num(ms.back, 0) + '.</p></div>';
+  }
+  function holdFate(h, fate) {
+    var d = h.data || {}, ms = d.missing; if (!ms || ms.kind === 'ransom' || !dmView()) return;
+    var t = travel[h.campaign_id], day = t ? t.day : 0, nm, txt;
+    if (fate === 'ransom') { nm = { kind: 'ransom', ransom: ms.ransom || 0, since: ms.since }; txt = 'Raiders hold her and want ' + gp(nm.ransom) + '.'; }
+    else if (fate === 'lost') { nm = { kind: 'lost', since: ms.since }; txt = 'She is lost at sea.'; }
+    else { nm = { kind: 'limp', back: day + 21, from: ms.from, since: ms.since }; txt = 'Word is she will limp home in about 3 weeks.'; }
+    saveHolding(h, { missing: nm, reports: (d.reports || []).concat([{ day: day, text: [txt] }]).slice(-6) }).then(function () { return loadHoldings(); }).then(function () { toast(txt); render(); }).catch(function (e) { fail(e, 'Could not save her fate.'); });
   }
   function holdRansom(h) {
     var d = h.data || {}, ms = d.missing; if (!ms || ms.kind !== 'ransom') return;
@@ -17759,6 +17769,7 @@
       case 'hold-stow': var hst = holdingById(el.getAttribute('data-id')); if (hst) holdStow(hst); break;
       case 'hold-unstow': var hus = holdingById(el.getAttribute('data-id')); if (hus) holdUnstow(hus, num(el.getAttribute('data-i'), 0)); break;
       case 'hold-orders': case 'hold-orders-letter': var hor = holdingById(el.getAttribute('data-id')); if (hor) holdOrders(hor, act === 'hold-orders-letter'); break;
+      case 'hold-fate': var hfh = holdingById(el.getAttribute('data-id')); if (hfh) holdFate(hfh, el.getAttribute('data-fate')); break;
       case 'hold-ransom': var hrn = holdingById(el.getAttribute('data-id')); if (hrn) holdRansom(hrn); break;
       case 'hold-magic': var hmg = holdingById(el.getAttribute('data-id')); if (hmg) holdMagic(hmg); break;
       case 'hold-backstop': var hbo = holdingById(el.getAttribute('data-id')); if (hbo) saveHolding(hbo, { backstop: !!el.checked }).then(function () { toast(el.checked ? hbo.name + ' will back your traders' : hbo.name + ' no longer backs your traders'); render(); }).catch(function (e) { fail(e); }); break;
