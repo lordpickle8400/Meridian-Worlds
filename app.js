@@ -14353,7 +14353,7 @@
         html += '<div class="actions tight" style="flex:1 1 100%;flex-wrap:wrap;align-items:center;margin:0">' +
           '<input class="input mini" type="number" min="1" step="1" inputmode="numeric" id="whp-' + esc(h.id) + '-' + i + '" placeholder="HP" aria-label="Hit points for wagon ' + (i + 1) + '">' +
           '<button type="button" class="btn small" data-act="wag-hp" data-id="' + esc(h.id) + '" data-i="' + i + '" data-dir="-1">Damage</button><button type="button" class="btn small" data-act="wag-hp" data-id="' + esc(h.id) + '" data-i="' + i + '" data-dir="1">Heal</button>' +
-          (opts.length ? '<select class="input" style="flex:1 1 140px;min-width:0" id="wfit-' + esc(h.id) + '-' + i + '" aria-label="Fitting">' + opts.map(function (n) { var a = ATT[n]; return '<option value="' + esc(n) + '">' + esc(n + ' · ' + Math.round(s.ty.price * a.pct / 100) + ' gp · ' + a.what) + '</option>'; }).join('') + '</select><button type="button" class="btn small" data-act="wag-fit" data-id="' + esc(h.id) + '" data-i="' + i + '">Fit</button>' : '') +
+          (opts.length ? '<select class="input" style="flex:1 1 140px;min-width:0" id="wfit-' + esc(h.id) + '-' + i + '" aria-label="Fitting">' + opts.map(function (n) { var a = ATT[n]; return '<option value="' + esc(n) + '">' + esc(n + ' · ' + Math.round(s.ty.price * a.pct / 100) + ' gp · ' + a.days + 'd · ' + a.what) + '</option>'; }).join('') + '</select><button type="button" class="btn small" data-act="wag-fit" data-id="' + esc(h.id) + '" data-i="' + i + '">Fit</button>' : '') +
           (have.length ? '<button type="button" class="btn small quiet" data-act="wag-unfit" data-id="' + esc(h.id) + '" data-i="' + i + '">Strip ' + esc(have[have.length - 1].toLowerCase()) + '</button>' : '') +
           '<button type="button" class="btn small quiet" data-act="wag-del" data-id="' + esc(h.id) + '" data-i="' + i + '">' + (ui.wagDel === h.id + i ? 'Tap again to lose it' : 'Lose this wagon') + '</button></div>';
       }
@@ -14394,7 +14394,7 @@
       var fn = (document.getElementById('wfit-' + h.id + '-' + i) || {}).value, a = ATT[fn]; if (!a) return;
       var cost = Math.round((WAGON_TYPES[w.type] || WAGON_TYPES.Wagon).price * a.pct / 100);
       if (pay && cofferOf(h) < cost) return toast('The coffer needs ' + gp(cost) + ' for that.');
-      w.fits = (w.fits || []).concat([{ name: fn, done: day + a.days }]); if (pay && cost) patch.coffer = cofferOf(h) - cost; msg = fn + ' going onto the ' + w.type.toLowerCase();
+      w.fits = (w.fits || []).concat([{ name: fn, done: day + a.days }]); if (pay && cost) patch.coffer = cofferOf(h) - cost; msg = fn + ' going onto the ' + w.type.toLowerCase() + ' (' + gp(cost) + ', ready in ' + a.days + (a.days === 1 ? ' day' : ' days') + ')';
     } else if (act === 'unfit') { w.fits = (w.fits || []).slice(0, -1); msg = 'Stripped'; }
     else if (act === 'patch') {
       var wr = trainOf(h).wright;
@@ -14418,6 +14418,7 @@
     if (st.storm) bits.push('flies in storms');
     if (st.marines) bits.push(Math.round(num(d.crew, 0) * st.marines) + ' marines');
     if (h.kind === 'siege') { var se = SIEGE[vesselName(h)] || {}; bits.push('attack ' + st.attack); bits.push(se.mi ? 'hauled ' + se.mi + ' mi a day' : 'built where it stands'); }
+    if (h.kind === 'airship') { var vo = vesselOf(h) || {}; bits.push('flies to ' + (num(vo.ceiling, 0) + num(st.ceiling, 0)) + ' m'); }
     if (st.def) bits.push('defense ' + st.def);
     if (st.fight) bits.push('fight ' + st.fight);
     var royal = [d.marque ? 'letter of marque' : '', d.commission ? 'king’s commission' : ''].filter(Boolean);
@@ -14456,7 +14457,7 @@
     patch.fits = fits; if (pay && cost) { walletTake(fw, fd, cost); patch.coffer = Math.round(fw.cof * 100) / 100; if (Object.keys(fw.drawn).length) patch.owes = fd.owes; }
     saveHolding(h, patch).then(function () {
       return Promise.all(walletChanges(fw).map(function (c) { var bh = holdingById(c.hid); return bh ? saveHolding(bh, { coffer: Math.round((cofferOf(bh) + c.amt) * 100) / 100, reports: ((bh.data || {}).reports || []).concat([{ day: day, text: ['Lent ' + gp(-c.amt) + ' to ' + h.name + ' for ' + a.n.toLowerCase() + '.'] }]).slice(-6) }) : null; }));
-    }).then(function () { toast(a.n + ' going onto ' + h.name + ', ready in ' + fdays + (fdays === 1 ? ' day' : ' days')); render(); }).catch(function (e) { fail(e); });
+    }).then(function () { toast(a.n + ' going onto ' + h.name + ', ready in ' + fdays + (fdays === 1 ? ' day' : ' days') + (Object.keys(fw.drawn).length ? '. The backstop covered ' + gp(Math.round(Object.keys(fw.drawn).reduce(function (q, k) { return q + fw.drawn[k]; }, 0))) + '.' : '')); render(); }).catch(function (e) { fail(e); });
   }
   /* Refusing a liege's dues. The holding keeps the money, but the liege answers a little harder each month it goes on: a letter, a rider, the merchants
      turning away, other lords taking note, riders burning farms, and at last the banners. The big step (a siege) is proposed to the DM, not forced. */
