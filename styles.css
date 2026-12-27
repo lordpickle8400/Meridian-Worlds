@@ -1662,4 +1662,4 @@ body:has(.m-sheet) .sheet-fab, body:has(.m-sheet) #helper, body:has(#tp-label) .
 
 
 /* leave room under the page so the floating sheet and helper buttons never cover text */
-#view { padding-bottom: 96px; }
+#view { padding-bottom: 150px; }
