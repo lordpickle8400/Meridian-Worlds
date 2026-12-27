@@ -13114,7 +13114,7 @@
       sb.from('holding_requests').select('id, campaign_id, holding_id, day, back_day, done').eq('done', false)
     ]).then(function (res) {
       res.forEach(function (r) { if (r.error) throw r.error; });
-      holdings = res[0].data || [];
+      holdings = (res[0].data || []).filter(function (h) { return isDM() || !(h.data || {}).hidden; });
       estates = {}; (res[1].data || []).forEach(function (e) { estates[e.campaign_id] = e; });
       holdSecrets = {}; (res[2].data || []).forEach(function (s) { holdSecrets[s.holding_id] = s.dm || {}; });
       holdReqs = res[3].data || [];
@@ -13477,6 +13477,7 @@
   function cantSail(h) {
     var d = h.data || {};
     if (d.missing) return d.missing.kind === 'lost' ? 'Lost at sea: the DM will say more.' : d.missing.kind === 'ransom' ? 'Held by raiders for ' + gp(d.missing.ransom) + '.' : 'Overdue: no word of her.';
+    if ((h.kind === 'ship' || h.kind === 'airship') && d.crew != null && num(d.crew, 0) <= 0) return 'No crew: hire sailors before she can sail.';
     if (h.kind === 'airship' && !d.gnome) return 'Grounded: no gnome first mate or technician aboard.';
     if (shipStats(h).fitting.length) return 'In the yard: ' + shipStats(h).fitting.map(function (f) { return f.name.toLowerCase(); }).join(', ') + ' being fitted.';
     var tt = travel[h.campaign_id]; if (d.repair && num(d.repair.done, 0) > (tt ? tt.day : 0)) return 'In the yard for repairs.';
@@ -14120,7 +14121,7 @@
       '<p class="note" style="margin:0 0 6px">' + esc(holdStatusText(h)) + '</p>' +
       '<p class="note" style="margin:0 0 6px">' + esc(holdMonthLine(h)) + '</p>' +
       (warn ? '<p class="err" style="margin:0 0 6px">' + esc(warn) + '</p>' : '') + (h.kind === 'caravan' ? caravanHtml(h) : statHtml(h) + fitHtml(h)) +
-      '<div class="vitals sum">' + vital('Owner', ownerName(h).replace(/’s$/, '')) + vital('Coffer', gp(cofferOf(h))) + '</div>' + bossHtml(camp, h) + tradeHtml(camp, h) + missingHtml(h) + courierHtml(h) + backstopHtml(h) + landHtml(h) +
+      '<div class="vitals sum">' + vital('Owner', ownerName(h).replace(/’s$/, '')) + vital('Coffer', gp(cofferOf(h))) + '</div>' + bossHtml(camp, h) + hiddenHtml(h) + tradeHtml(camp, h) + missingHtml(h) + courierHtml(h) + backstopHtml(h) + landHtml(h) +
       (HOLD_LAND[h.kind] && dm ? '<p class="note" style="margin:0 0 6px">Prosperity ' + (num(d.prosper, 0) > 0 ? '+' : '') + num(d.prosper, 0) + ' of ±3 toward the next step.</p>' : '') +
       '<div class="tbl">' + moods + '</div>' + (d.notes ? '<p class="note">' + esc(d.notes) + '</p>' : '');
     var reps = (d.reports || []).slice().reverse();
@@ -14790,6 +14791,14 @@
     var d = h.data || {}, hh = { kind: h.kind, campaign_id: h.campaign_id, data: d }, b = bossOf(h);
     if (b && b.reserve != null) return Number(b.reserve);
     return Math.round((unitsOf(hh).reduce(function (s, u) { return s + unitWages(hh, u); }, 0) + upkeepOf(hh)) * 3);
+  }
+  function hiddenHtml(h) {
+    if (!(h.data || {}).hidden || !dmView()) return '';
+    return '<div class="group-box" style="margin:8px 0"><p class="note" style="margin:0 0 4px"><b>Hidden from players.</b> They can’t see this yet.</p><div class="actions tight"><button type="button" class="btn small" data-act="hold-reveal" data-id="' + esc(h.id) + '">Reveal to players</button></div></div>';
+  }
+  function holdReveal(h) {
+    if (!dmView()) return;
+    saveHolding(h, { hidden: false }).then(function () { return loadHoldings(); }).then(function () { toast(h.name + ' is now visible to players'); render(); }).catch(function (e) { fail(e, 'Could not reveal it.'); });
   }
   function missingHtml(h) {
     var d = h.data || {}, ms = d.missing; if (!ms) return '';
@@ -17770,6 +17779,7 @@
       case 'hold-unstow': var hus = holdingById(el.getAttribute('data-id')); if (hus) holdUnstow(hus, num(el.getAttribute('data-i'), 0)); break;
       case 'hold-orders': case 'hold-orders-letter': var hor = holdingById(el.getAttribute('data-id')); if (hor) holdOrders(hor, act === 'hold-orders-letter'); break;
       case 'hold-fate': var hfh = holdingById(el.getAttribute('data-id')); if (hfh) holdFate(hfh, el.getAttribute('data-fate')); break;
+      case 'hold-reveal': var hrv = holdingById(el.getAttribute('data-id')); if (hrv) holdReveal(hrv); break;
       case 'hold-ransom': var hrn = holdingById(el.getAttribute('data-id')); if (hrn) holdRansom(hrn); break;
       case 'hold-magic': var hmg = holdingById(el.getAttribute('data-id')); if (hmg) holdMagic(hmg); break;
       case 'hold-backstop': var hbo = holdingById(el.getAttribute('data-id')); if (hbo) saveHolding(hbo, { backstop: !!el.checked }).then(function () { toast(el.checked ? hbo.name + ' will back your traders' : hbo.name + ' no longer backs your traders'); render(); }).catch(function (e) { fail(e); }); break;
