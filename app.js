@@ -11531,8 +11531,57 @@
     if (!travel[campId]) return;
     ['night', 'day'].forEach(function (w) { var st = watchState(campId, w); st.d20 = ''; st.d100 = ''; });
     // The sun is up (phase 'day') until the DM taps: then it sets and the night roll comes. The moon is up (phase 'night') until the next tap: then the date moves and the day roll comes.
-    ui.dayPrompt = { campId: campId, step: travel[campId].phase === 'night' ? 'day' : 'night', done: {} };
+    ui.dayPrompt = { campId: campId, step: travel[campId].phase === 'night' ? 'day' : 'where', done: {}, note: '', trek: false };
     drawDayPrompt();
+  }
+  /* Cities, walled towns and castles shut their gates at night. Hamlets and villages stay open. */
+  function isWalled(slug, label) {
+    var a = slug ? articleBySlug(slug) : articles.filter(function (x) { return x.title === label; })[0];
+    if (!a) return false;
+    var p = placeOf(a.id), type = a.fields && a.fields.Type ? String(a.fields.Type) : '';
+    return num(p.size, 2) >= 2 || hasTag(p, 'military') || /castle|fort|keep|citadel|stronghold/i.test(type);
+  }
+  function atGateOf(campId) { var t = travel[campId], ar = t && t.arrival; return ar && ar.atGate && !ar.ruin ? ar : null; }
+  function canTrek(campId) {
+    var t = travel[campId], j = t && journey(t);
+    return !!(j && j.remaining != null && j.remaining >= 0.1 && ((j.byMap && j.route) || j.mpd > 0));
+  }
+  // The party keeps walking after dark: about a third of a day more. They stop at the first town or toll they reach, since both are shut.
+  function nightMarch(campId) {
+    var t = travel[campId];
+    return ensureTravelMarkers(t).then(function () {
+      var j = journey(t), mv = dayMove(t, j, 0.34), pos = mv.pos, miles = mv.miles, stop = null;
+      var hits = dayTowns(t, j, mv).concat(dayTolls(t, j, mv)).sort(function (a, b) { return a.d - b.d; });
+      var endD = mv.path.length ? mv.path[mv.path.length - 1].d : 0;
+      if (hits.length) { stop = hits[0]; pos = { x: stop.x, y: stop.y }; miles = endD > 0 ? mv.miles * Math.min(1, stop.d / endD) : mv.miles; }
+      miles = Math.round(miles * 10) / 10;
+      var text = 'Marched on through the night: ' + fmtMiles(miles) + (stop && stop.toll ? ', and stopped at the toll at ' + stop.label + ', shut until sunrise' : '') + '.';
+      var patch = {}, fresh = [], gated = false;
+      if (stop && !stop.toll) {
+        gated = isWalled(stop.slug, stop.label);
+        patch.arrival = { label: stop.label, slug: stop.slug || '', day: num(t.day, 1), atGate: gated || undefined };
+        if (gated) text = 'Marched on through the night: ' + fmtMiles(miles) + ', and reached the gates of ' + midLabel(stop.label) + ': shut until sunrise.';
+        else { text += ' Reached ' + midLabel(stop.label) + '.'; fresh.push(gateCheck(campId, stop.label, stop.slug, num(t.day, 1))); }
+      } else if (!mv.arrived) { /* open road */ } else if (mv.arrived) { text += ' Reached ' + (t.dest_label ? midLabel(t.dest_label) : 'the end of the road') + '.'; }
+      if (fresh.length) patch.notices = (t.notices || []).concat(fresh).slice(-20);
+      var row = { campaign_id: campId, day: num(t.day, 1), miles: miles, food_used: 0, map_id: t.map_id || null, text: text, from_x: j.party.x, from_y: j.party.y, to_x: pos.x, to_y: pos.y };
+      return sb.from('map_markers').update({ x: pos.x, y: pos.y }).eq('id', j.party.id).then(function (r) {
+        if (r.error) throw r.error;
+        return sb.from('travel_log').insert(row);
+      }).then(function (r) {
+        if (r.error) throw r.error;
+        return Object.keys(patch).length ? sb.from('travel_state').update(patch).eq('campaign_id', campId) : { error: null };
+      }).then(function (r) {
+        if (r.error) throw r.error;
+        return stop && !stop.toll && stop.slug ? discover(stop.slug) : null;
+      }).then(function () { return Promise.all([loadTravel(), t.map_id ? loadMarkers(t.map_id) : null]); })
+        .then(function () { return 'Pushed on through the night. '; });
+    });
+  }
+  function knockDC(campId) {
+    var ar = atGateOf(campId), a = ar && (ar.slug ? articleBySlug(ar.slug) : articles.filter(function (x) { return x.title === ar.label; })[0]);
+    var size = a ? Math.max(0, Math.min(4, num(placeOf(a.id).size, 2))) : 2, n = partySize(travel[campId]) || 4;
+    return { dc: GATE_DC[size] + 2, bribe: Math.max(2, Math.ceil(n * (size + 1) / 2)) };
   }
   function dayPhase(campId) { return (travel[campId] || {}).phase === 'night' ? 'night' : 'day'; }
   /* One round button. The sun is up by day, the moon by night; a tap turns it over, then the roll for the new half opens. */
@@ -11553,8 +11602,25 @@
     if (!P) { if (box) box.remove(); document.body.classList.remove('modal-open'); Array.prototype.forEach.call(document.querySelectorAll('.daybtn.turning'), function (b) { b.classList.remove('turning'); }); return; }
     if (!box) { box = document.createElement('div'); box.id = 'day-prompt'; box.className = 'ask-wrap'; document.body.appendChild(box); }
     document.body.classList.add('modal-open');
+    if (P.step === 'where' || P.step === 'knock') {
+      var tt = travel[P.campId], gate = atGateOf(P.campId), gl = gate ? midLabel(gate.label) : '', kd = gate ? knockDC(P.campId) : null;
+      var inner;
+      if (P.step === 'knock') {
+        inner = '<h2 id="dp-h">Knock at the gate</h2><p class="note" style="margin:0 0 10px">The gates of ' + esc(gl) + ' are shut and the watch is jumpy. Run it at the table: Persuasion or Deception DC ' + kd.dc + ', or a bribe of about ' + kd.bribe + ' gp, or a writ or a name the guards respect. Guards at night search more.</p>' +
+          '<div class="actions" style="margin:0"><button type="button" class="btn primary" data-act="dp-in">They get in</button><button type="button" class="btn" data-act="dp-out">Turned away: they camp outside</button></div>';
+      } else {
+        inner = '<h2 id="dp-h">' + (gate ? 'The gates of ' + esc(gl) + ' are shut' : 'Night falls') + '</h2><p class="note" style="margin:0 0 10px">' + (gate ? 'It’s dark and the watch has barred the gate. What do they do?' : 'What do they do tonight?') + '</p>' +
+          '<div class="actions" style="margin:0;flex-wrap:wrap"><button type="button" class="btn primary" data-act="dp-camp">' + (gate ? 'Camp outside the walls' : 'Make camp') + '</button>' +
+          (gate ? '<button type="button" class="btn" data-act="dp-knock">Knock at the gate</button>' : '') +
+          (canTrek(P.campId) ? '<button type="button" class="btn" data-act="dp-trek">Trek on</button>' : '') + '</div>' +
+          '<p class="note" style="margin:10px 0 0">Camping is free' + (gate ? ' and they walk in at sunrise' : '') + '. Trekking on covers about a third of a day more, with no proper rest: roll the night with disadvantage (two d20s, take the lower) and each of them makes a Constitution save DC 10 or gains a level of exhaustion.</p>';
+      }
+      box.innerHTML = '<div class="ask day-ask" role="dialog" aria-modal="true" aria-labelledby="dp-h"><p class="eyebrow" style="margin:0 0 4px;font-size:11px">' + esc(dateShort(tt, tt.day)) + ' · the sun sets, the moon rises</p>' + inner +
+        '<p style="margin:10px 0 0"><button type="button" class="linkish note" data-act="dp-cancel">Not yet, stay in daylight</button></p></div>';
+      return;
+    }
     var campId = P.campId, t = travel[campId], w = P.step, st = watchState(campId, w);
-    var when = w === 'night' ? 'The night of ' + dateShort(t, t.day) : 'The day: ' + dateShort(t, t.day + 1);
+    var when = w === 'night' ? 'The night of ' + dateShort(t, t.day) + (P.trek ? '. They marched on: roll two d20s and take the lower' : '') : 'The day: ' + dateShort(t, t.day + 1);
     var auto = autoRegion(campId), pick = (ui.regionPick || {})[campId] || '';
     box.innerHTML = '<div class="ask day-ask" role="dialog" aria-modal="true" aria-labelledby="dp-h">' +
       '<p class="eyebrow" style="margin:0 0 4px;font-size:11px">' + (w === 'night' ? 'The sun sets, the moon rises' : 'The moon sets, the sun rises') + '</p>' +
@@ -11591,7 +11657,7 @@
     ui.dayPrompt = null; drawDayPrompt();
     var first = function (x) { return String(x.r.text).split(' Play: ')[0]; };
     if (P.step === 'night') {
-      var row = { campaign_id: campId, day: day, miles: 0, food_used: 0, map_id: t.map_id || null, text: d ? 'Night (rolled ' + d.r.d20 + '): ' + first(d) : 'Night passed quietly.' };
+      var row = { campaign_id: campId, day: day, miles: 0, food_used: 0, map_id: t.map_id || null, text: (d ? 'Night (rolled ' + d.r.d20 + '): ' + first(d) : 'Night passed quietly.') + (P.note ? ' ' + String(P.note).trim() : '') };
       sb.from('travel_log').insert(row).then(function (r) {
         if (r.error) throw r.error;
         return sb.from('travel_state').update({ phase: 'night' }).eq('campaign_id', campId);
@@ -12003,11 +12069,13 @@
         entry.text = 'Traveled ' + fmtMiles(mv.miles) + ' by ' + t.mode.toLowerCase() + (boatOf(t) || airOf(t) ? ' in ' + (t.weather || 'Fair').toLowerCase() + ' weather' : j.byMap ? ' at a ' + t.pace.toLowerCase() + ' pace' : ' through ' + t.terrain.toLowerCase() + ' at a ' + t.pace.toLowerCase() + ' pace') + (mix.length ? ': ' + mix.join(', ') : '') + '.' +
           ((opt.passed || []).length ? ' Went through ' + opt.passed.join(', ') + '.' : '') +
           tollText(opt.tolls) +
-          (pressed ? ' Pressed on into ' + midLabel(pressed.label) + ' before dark.' : '') + (opt.stop ? ' Stopped at ' + midLabel(opt.stop.label) + '.' : arrived ? ' Arrived' + (t.dest_label ? ' at ' + t.dest_label : '') + '.' : '');
+          (pressed ? (isWalled(pressed.slug || pressed.article_slug, pressed.label) ? ' Reached the gates of ' + midLabel(pressed.label) + ' at dusk: shut for the night.' : ' Pressed on into ' + midLabel(pressed.label) + ' before dark.') : '') + (opt.stop ? (opt.stop.d >= 0.85 && !opt.stop.ruin && isWalled(opt.stop.slug, opt.stop.label) ? ' Reached the gates of ' + midLabel(opt.stop.label) + ' at dusk: shut for the night.' : ' Stopped at ' + midLabel(opt.stop.label) + '.') : arrived ? ' Arrived' + (t.dest_label ? ' at ' + t.dest_label : '') + '.' : '');
         moveOp = sb.from('map_markers').update({ x: pos.x, y: pos.y }).eq('id', j.party.id);
         var town = opt.stop || pressed || (arrived ? nearTown(j.map.id, t.dest_x, t.dest_y) : null);
         if (pressed) arrived = true;
         arrival = town ? { label: town.label, slug: town.slug || town.article_slug || '', day: day + 1, ruin: town.ruin ? town.id : undefined } : (arrived && t.dest_label ? { label: t.dest_label, slug: '', day: day + 1 } : null);
+        // Late in the day at a walled place, the gates are already shut. They wait outside; the night prompt offers camp, knock or trek on.
+        if (arrival && !arrival.ruin && (pressed || (opt.stop && opt.stop.d >= 0.85)) && isWalled(arrival.slug, arrival.label)) arrival.atGate = true;
       } else {
         entry.text = j.remaining != null && j.remaining < 0.1 ? 'Stayed' + (t.arrival ? ' in ' + t.arrival.label : t.dest_label ? ' at ' + t.dest_label : '') + '.' : 'A day passed.';
       }
@@ -12020,7 +12088,14 @@
       var patch = { day: day + 1, food: Math.round((have - used) * 10) / 10, phase: 'day' };
       if (moving) patch.arrival = arrival;
       var fresh = [];
-      if (arrival && !arrival.ruin) fresh.push(gateCheck(campId, arrival.label, arrival.slug, day + 1));
+      if (arrival && !arrival.ruin && !arrival.atGate) fresh.push(gateCheck(campId, arrival.label, arrival.slug, day + 1));
+      // They slept outside the gates; at dawn the gates open and they go in (if they aren't marching on).
+      var waited = t.arrival && t.arrival.atGate && !t.arrival.ruin;
+      if (waited && !moving) {
+        patch.arrival = Object.assign({}, t.arrival, { day: day + 1 }); delete patch.arrival.atGate;
+        fresh.push(gateCheck(campId, t.arrival.label, t.arrival.slug, day + 1));
+        entry.text += ' The gates of ' + midLabel(t.arrival.label) + ' open at dawn and they go in.';
+      }
       var hunt = hunterCheck(campId, day + 1); if (hunt) fresh.push(hunt);
       if (fresh.length) patch.notices = (t.notices || []).concat(fresh).slice(-20);
       var paid = [];
@@ -12484,7 +12559,7 @@
   function townTabs(camp, ar, a, known, facts) {
     var t = travel[camp.id], tab = ui.townTab || 'about', day = num(t.day, 0), m = realmMapOf(camp.id), xy = placeXY(camp.id, ar.slug, ar.label);
     var tabs = [['about', 'About'], ['shops', 'Shops'], ['rumours', 'Rumours'], ['happen', 'Happenings']], body = '';
-    var head = '<section class="block arrival"><h2 class="sec-title">' + (t.day > ar.day ? 'You’re in ' : 'You’ve arrived at ') + esc(ar.label) + '<small>' + (t.day > ar.day ? 'since ' : '') + esc(dateShort(t, ar.day)) + '</small></h2><div class="group-box">' +
+    var head = '<section class="block arrival"><h2 class="sec-title">' + (ar.atGate ? 'You’re at the gates of ' : t.day > ar.day ? 'You’re in ' : 'You’ve arrived at ') + esc(ar.label) + '<small>' + (t.day > ar.day ? 'since ' : '') + esc(dateShort(t, ar.day)) + '</small></h2><div class="group-box">' +
       '<div class="actions tight" role="tablist" style="margin:0 0 8px">' + tabs.map(function (x) { return '<button type="button" role="tab" aria-selected="' + (tab === x[0]) + '" class="btn small' + (tab === x[0] ? ' primary' : ' quiet') + '" data-act="town-tab" data-tab="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
     if (tab === 'shops') {
       if (!a) body = '<p class="note" style="margin:0">No wiki page for ' + esc(ar.label) + ' yet, so no shops can be filed under it.</p>';
@@ -12519,12 +12594,13 @@
     }
     var facts = known ? ['Type', 'Region', 'Holder', 'Ruler'].filter(function (k) { return a.fields && a.fields[k]; }).map(function (k) { return '<span><b>' + esc(k) + ':</b> ' + inline(String(a.fields[k])) + '</span>'; }) : [];
     if (compact && dm) return townTabs(camp, ar, a, known, facts);
-    var html = '<section class="block arrival"><h2 class="sec-title">' + (t.day > ar.day ? 'You’re in ' : 'You’ve arrived at ') + esc(ar.label) + '<small>' + (t.day > ar.day ? 'since ' : '') + esc(dateShort(t, ar.day)) + '</small></h2><div class="group-box">' +
+    var html = '<section class="block arrival"><h2 class="sec-title">' + (ar.atGate ? 'You’re at the gates of ' : t.day > ar.day ? 'You’re in ' : 'You’ve arrived at ') + esc(ar.label) + '<small>' + (t.day > ar.day ? 'since ' : '') + esc(dateShort(t, ar.day)) + '</small></h2><div class="group-box">' +
       (known ? (a.summary ? '<p style="margin:0 0 6px">' + inline(a.summary) + '</p>' : '') + (facts.length ? '<p class="arr-facts">' + facts.join('') + '</p>' : '') + '<div class="actions" style="margin:6px 0 0"><a class="btn small" href="#/a/' + encodeURIComponent(a.slug) + '">Read about ' + esc(a.title) + '</a></div>'
         : '<p class="note" style="margin:0">' + (dm ? 'No wiki page for ' + esc(ar.label) + ' yet.' : 'Nothing written about this place yet.') + '</p>');
     if (dm) html += rumoursHere(camp.id, ar.slug, ar.label, 3) + mutterHere(camp, ar.slug, ar.label);
     if (dm && !compact) {
-      if (a && loaded.shops) {
+      if (ar.atGate) html += '<p class="note" style="margin:12px 0 4px">The gates are shut for the night. Shops stay closed until they open at dawn, or the party talks its way in.</p>';
+      else if (a && loaded.shops) {
         var here = shopsAt(a.id);
         html += '<p class="eyebrow" style="margin:12px 0 4px;font-size:11px">Shops here · tap one to open it</p>' + (here.length ? shopRows(here) : '<div class="empty">No shops written for ' + esc(a.title) + ' yet.</div>') +
           '<div class="actions"><button type="button" class="btn small" data-act="new-shop" data-place="' + esc(a.id) + '" data-campaign="' + esc(camp.id) + '">+ Add a shop</button>' + meetButton(camp.id, false) + '</div>';
@@ -12550,7 +12626,7 @@
       return Promise.all(steps);
     }).then(function (res) {
       res.forEach(function (r) { if (r.error) throw r.error; });
-      var up = { day: last.day, food: Number(travel[campId].food || 0) + Number(last.food_used || 0), phase: /^Night (\(rolled|passed quietly)/.test(last.text || '') ? 'day' : 'night' };
+      var up = { day: last.day, food: Number(travel[campId].food || 0) + Number(last.food_used || 0), phase: /^(Night (\(rolled|passed quietly)|Marched on)/.test(last.text || '') ? 'day' : 'night' };
       if (last.from_x != null) up.arrival = null;
       return sb.from('travel_state').update(up).eq('campaign_id', campId);
     }).then(function (r) {
@@ -17879,6 +17955,24 @@
       case 'dp-next': dayPromptStep(false); break;
       case 'dp-skip': dayPromptStep(true); break;
       case 'dp-cancel': ui.dayPrompt = null; drawDayPrompt(); break;
+      case 'dp-camp': if (ui.dayPrompt) { var gc0 = atGateOf(ui.dayPrompt.campId); ui.dayPrompt.note = gc0 ? 'Camped outside the gates of ' + midLabel(gc0.label) + '.' : ''; ui.dayPrompt.step = 'night'; drawDayPrompt(); } break;
+      case 'dp-knock': if (ui.dayPrompt) { ui.dayPrompt.step = 'knock'; drawDayPrompt(); } break;
+      case 'dp-out': if (ui.dayPrompt) { var gc1 = atGateOf(ui.dayPrompt.campId); ui.dayPrompt.note = 'Turned away at the gates of ' + (gc1 ? midLabel(gc1.label) : 'the town') + '; camped outside.'; ui.dayPrompt.step = 'night'; drawDayPrompt(); } break;
+      case 'dp-in': if (ui.dayPrompt) {
+        var cid = ui.dayPrompt.campId, ar0 = atGateOf(cid), t0 = travel[cid];
+        if (ar0) {
+          var gc = gateCheck(cid, ar0.label, ar0.slug, num(t0.day, 1)); gc.chance = Math.min(90, gc.chance + 10); gc.searched = gc.roll <= gc.chance; gc.carriers = gc.searched ? carriersOf(cid) : [];
+          var arr1 = Object.assign({}, ar0, { atGate: false }); delete arr1.atGate;
+          t0.arrival = arr1; t0.notices = (t0.notices || []).concat([gc]).slice(-20);
+          sb.from('travel_state').update({ arrival: arr1, notices: t0.notices }).eq('campaign_id', cid).then(function (r) { if (r.error) fail(r.error, 'Could not save that.'); });
+          ui.dayPrompt.note = 'Got in through the gates of ' + midLabel(ar0.label) + ' after dark.';
+        }
+        ui.dayPrompt.step = 'night'; drawDayPrompt();
+      } break;
+      case 'dp-trek': if (ui.dayPrompt && !ui.dayPrompt.busy) {
+        var P1 = ui.dayPrompt; P1.busy = true; el.disabled = true;
+        nightMarch(P1.campId).then(function (note) { P1.note = note; P1.trek = true; P1.busy = false; P1.step = 'night'; if (ui.dayPrompt === P1) drawDayPrompt(); }).catch(function (e) { P1.busy = false; fail(e, 'Could not march on.'); drawDayPrompt(); });
+      } break;
       case 'show-towns': ui.showTowns = !ui.showTowns; rememberMapScroll(); render(); break;
       case 'town-stop': townDecide(true); break;
       case 'town-pass': townDecide(false); break;
