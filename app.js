@@ -100,6 +100,7 @@
     ['salters', 'The Salters', 'guild', 'the-guilds-of-doresmere', 'the salt-masters', 'caspian', 'Brinewick'], ['weavers', 'The Weavers and Dyers', 'guild', 'the-guilds-of-doresmere', 'the guild masters', 'caspian', 'Dyer’s Ford'],
     ['ferrymen', 'The Ferrymen and Bargemen', 'guild', 'the-guilds-of-doresmere', 'the river masters', 'dorn', 'the Kingsrun'], ['millers', 'The Millers', 'guild', 'the-guilds-of-doresmere', 'the Millers’ masters', '', 'every mill'],
     ['tinkers', 'The Tinkers’ Guild', 'guild', 'gnomes-of-the-isles', 'the workshop masters', 'anvilborn', 'Stonehelm'],
+    ['gilded', 'The Gilded Post', 'courier', 'the-gilded-post', 'Postmaster Pennick Blackquill', '', 'Crownsgate'],
     ['lamplighters', 'The Lamplighters', 'gang', 'the-dornish-underworld', 'their night-boss', 'hand', 'Loreaon'], ['tidecutters', 'The Tidecutters', 'gang', 'the-dornish-underworld', 'their skippers', 'hand', 'Crisfey'],
     ['forgers', 'The Hornmarket forgers', 'gang', 'the-dornish-underworld', 'the coiners', 'hand', 'Hornmarket'], ['highwaymen', 'The Crown Road highwaymen', 'gang', 'the-dornish-underworld', 'their captain', 'hand', 'the Crown Lands'],
     ['inquisitor', 'The Imperial Inquisitor', 'envoy', 'aurelian-empire', 'the inquisitor', 'empire', 'his ship'],
@@ -12305,7 +12306,12 @@
     var miles = mapMiles(m, n.ox, n.oy, x, y);
     if (n.petty && miles > PETTY_REACH) return null;
     if (n.far && miles > 15) return null;   // Coralyn keeps to itself: only its big news crosses the water
-    return num(n.day, 0) + Math.ceil(miles / (n.major ? NEWS_PACE.major : n.petty ? NEWS_PACE.petty : NEWS_PACE.move));
+    return num(n.day, 0) + Math.ceil(miles / ((n.major ? NEWS_PACE.major : n.petty ? NEWS_PACE.petty : NEWS_PACE.move) * postSpeed(campId, n)));
+  }
+  // The Gilded Post carries news: the stronger it is, the faster word moves (a tenth more per step of strength). If the Post is sour on the party, it is also quick to spread word of what the party did.
+  function postSpeed(campId, n) {
+    var R = realm[campId], g = R && R.factions ? R.factions.filter(function (x) { return x.id === 'gilded'; })[0] : null; if (!g || n.petty) return 1;
+    return 1 + 0.1 * clamp(num(g.strength, 1), 1, 5) + (n.deed && num(g.party, 0) < 0 ? 0.5 : 0);
   }
   // What folk at (x, y) are talking about on this day: the last six weeks of news that has reached them.
   function newsAt(campId, x, y, day) {
@@ -15628,9 +15634,9 @@
   // Blood ties: Crownsgate answers to the crown but its lord is a Caspian.
   var KIN_TIES = [['crownsgate', 'caspian', 3]];
   var MINOR_REL = [['crownsgate', 'caspian', 3], ['tidecutters', 'caspian', 1], ['tidecutters', 'salters', -2], ['forgers', 'anvilborn', -2], ['lamplighters', 'dorn', -1], ['highwaymen', 'dorn', -1],
-    ['tinkers', 'anvilborn', -2], ['merchants', 'dorn', -1], ['shipwrights', 'merchants', 1], ['millers', 'weavers', -1], ['ferrymen', 'merchants', -1], ['salters', 'hand', -1],
+    ['tinkers', 'anvilborn', -2], ['gilded', 'merchants', 1], ['gilded', 'ferrymen', 1], ['gilded', 'highwaymen', -2], ['gilded', 'forgers', -2], ['gilded', 'hand', -1], ['merchants', 'dorn', -1], ['shipwrights', 'merchants', 1], ['millers', 'weavers', -1], ['ferrymen', 'merchants', -1], ['salters', 'hand', -1],
     ['inquisitor', 'church', -1], ['inquisitor', 'dorn', -1], ['inquisitor', 'cult', -3], ['dncouncil', 'ashvane', 1], ['voyle', 'ogknack', -1], ['ogknack', 'vornak', 2], ['hydra', 'vornak', -1], ['fernhold', 'cult', -2], ['ashgrove', 'orock', -1], ['hydra', 'rivercross', -1], ['hydra', 'bellowsbrook-town', 1], ['marblecut-town', 'copperbrook-town', -1], ['tuskpoint', 'fogmeet-town', 2], ['duskmoor', 'hydra', 1], ['silverguard', 'kingsdelve-town', 1], ['southgate', 'caspian', 1], ['hydra', 'caspian', -2], ['highcliff', 'vornak', -1], ['lastfield-town', 'vornak', 1], ['north-coast-town-town', 'cult', -2], ['bronzewater-town', 'ashvane', 2], ['tidehold', 'ashvane', 2], ['bronzewater-town', 'timberfall-town', -1], ['brackenhold', 'garrow', -1], ['highford-town', 'ferrymen', 1]];
-  var MINOR_TYPE_NAME = { company: 'Sellswords', knight: 'Knights of the castles', baron: 'Barons of the towns', barony: 'Baronies', minorhouse: 'Small houses and elders', elders: 'Small houses and elders', guild: 'Guilds', gang: 'Street gangs', envoy: 'Imperial envoys' };
+  var MINOR_TYPE_NAME = { company: 'Sellswords', knight: 'Knights of the castles', baron: 'Barons of the towns', barony: 'Baronies', minorhouse: 'Small houses and elders', elders: 'Small houses and elders', guild: 'Guilds', courier: 'Couriers', gang: 'Street gangs', envoy: 'Imperial envoys' };
   function minorBand(n) { return n <= 70 ? 'quiet' : n <= 90 ? 'petty' : n <= 98 ? 'small' : n === 99 ? 'notable' : 'great'; }
   function pickBy(list, n, salt) { var h = n * 31 + (salt || 0); return list[Math.abs(h) % list.length]; }
   function saltOf(f, R) { var x = 0; for (var i = 0; i < f.id.length; i++) x = x * 7 + f.id.charCodeAt(i); return x + (R.news || []).length; }
@@ -15656,6 +15662,8 @@
         small: [function () { f.wealth = clamp(f.wealth + 1, 1, 5); return [N + ' have a good month.', '']; }, function () { if (!rival) return null; bump(R, f, rival.id, -1); return [N + ' tread on ' + RN + '’s toes.', '']; }, function () { f.strength = clamp(f.strength - 1, 1, 5); return ['The watch breaks up a nest of ' + N + '.', 'The watch caught a whole gang in ' + f.seat + '.']; }] },
       company: { petty: [['Coyle sells a company to a western lord for the season.', 'Hydra’s Hold men are marching west under someone else’s colours.'], ['A new blade proves himself in the Hold’s arena.', ''], ['Coyle buries another dozen men in the boneyard and hires two dozen more.', 'They’re hiring at Hydra’s Hold again. They always are.'], ['A barge-master refuses the Hold’s bridge toll and regrets it.', '']],
         small: [function () { f.wealth = clamp(f.wealth + 1, 1, 5); return ['Coyle lands a fat contract.', 'Hydra’s Hold is flush this month.']; }, function () { var rc = R.factions.filter(function (x) { return x.id === 'rivercross'; })[0]; if (rc) bump(R, f, 'rivercross', -1); return ['Coyle and the knight of Rivercross quarrel over who may toll the river.', 'Two tolls on one river, and neither will give way.']; }, function () { f.strength = clamp(f.strength - 1, 1, 5); return ['A Hydra’s Hold company is cut to pieces on someone else’s job.', 'A whole company from the Hold didn’t come back.']; }] },
+      courier: { petty: [[N + ' signs a new relay horse for the ' + f.seat + ' road.', ''], [N + ' takes on riders for the hard months.', ''], ['A ' + N + ' rider is a day late with the mail, and every station hears about it.', 'The mail was a day late this week.'], [L + ' counts the week’s letters and finds the sums out by one.', ''], ['A sealed letter reaches ' + f.seat + ' with a mended seal. The clerk blames the damp.', 'Somebody’s letter came through the Post with a mended seal.']],
+        small: [function () { f.wealth = clamp(f.wealth + 1, 1, 5); return [N + ' has more letters than horses this month.', 'The Post is run off its feet.']; }, function () { var hw = R.factions.filter(function (x) { return x.id === 'highwaymen'; })[0]; if (hw) bump(R, f, 'highwaymen', -1); return ['Highwaymen hit a ' + N + ' rider on the Crown Road. The Post posts a reward.', 'Somebody robbed a Post rider. The Post wants a name.']; }, function () { f.crown = clamp(f.crown + 1, -3, 3); return ['A kingdom renews its contract with ' + N + ' for another year.', '']; }, function () { f.strength = clamp(f.strength - 1, 1, 5); return ['A ' + N + ' rider goes missing on the road, horse and satchel both.', 'A Post rider never reached the next station.']; }] },
       envoy: { petty: [['The inquisitor questions a village priest about the Hollow Court.', 'An imperial paladin has been asking the priests questions.'], ['The inquisitor demands lodging at a Dornish castle and gets it.', ''], ['The inquisitor writes to the emperor.', '']],
         small: [function () { f.crown = clamp(f.crown - 1, -3, 3); return ['The inquisitor burns a suspected cultist without a Dornish trial. The crown protests.', 'The imperial inquisitor burned a man. No trial.']; }, function () { var c = R.factions.filter(function (x) { return x.id === 'church'; })[0]; if (c) bump(R, f, 'church', -1); return ['The inquisitor and the bishops quarrel over who may judge heresy.', '']; }] }
     }[f.type === 'elders' ? 'minorhouse' : f.type];
@@ -15668,6 +15676,7 @@
     if (f.type === 'knight') { return n % 2 ? { text: L + ' of ' + N + ' falls in a fight with bandits, or a beast, or a rival. ' + LG + ' must name a new knight.', rumour: 'The knight of ' + N + ' is dead.', major: true } : { text: L + ' of ' + N + ' does something the songs will remember: a rescue, a last stand, a monster slain.', rumour: 'Have you heard what the knight of ' + N + ' did?', major: true }; }
     if (f.type === 'guild') { f.crown = clamp(f.crown - 1, -3, 3); return { text: N + ' down tools for a week. Prices jump wherever they work.', rumour: N + ' have stopped work. Everything costs more.', major: true }; }
     if (f.type === 'company') { f.wealth = clamp(f.wealth + 1, 1, 5); f.strength = clamp(f.strength + 1, 1, 5); return { text: 'Coyle signs the biggest contract the Hold has ever had. Six companies march.', rumour: 'Every company at Hydra’s Hold has marched out at once.', major: true }; }
+    if (f.type === 'courier') { f.wealth = clamp(f.wealth + 1, 1, 5); f.strength = clamp(f.strength + 1, 1, 5); return { text: N + ' opens a new relay road, and mail that took a week now takes three days.', rumour: 'The Post has opened a new road. Letters are flying.', major: true }; }
     if (f.type === 'envoy') { f.strength = clamp(f.strength + 1, 1, 5); return { text: 'The inquisitor uncovers something real, and the whole isles hear of it.', rumour: 'The imperial inquisitor has found a cult. Or says he has.', major: true }; }
     f.wealth = clamp(f.wealth + 1, 1, 5); return { text: N + ' has its best year in living memory.', rumour: '', major: true };
   }
@@ -15677,7 +15686,7 @@
     by.empire.limited = true;
     KNIGHTS.forEach(function (k) { MINOR_SEED.push([k[0], k[1], 'knight', k[0], k[2] || rollLord('knight', k[3]), k[3], k[1]]); });
     BARONS.forEach(function (k) { MINOR_SEED.push([k[0] + '-town', k[1], 'baron', k[0], k[4] || rollLord('baron', k[2], k[3]), k[2], k[1]]); });
-    MINOR_SEED.forEach(function (m) { var x = { id: m[0], name: m[1], kind: m[2] === 'gang' ? 'shadow' : m[2] === 'guild' || m[2] === 'envoy' ? 'power' : 'house', tier: 'minor', type: m[2], slug: m[3], leader: m[4], liege: m[5], seat: m[6], temper: m[2] === 'guild' || m[2] === 'gang' || m[2] === 'company' ? 'Greedy' : m[2] === 'knight' ? 'Honourable' : 'Cautious', wealth: 2, strength: 1, crown: 0, party: 0, rel: {} }; f.push(x); by[x.id] = x; if (m[5] && by[m[5]]) { x.rel[m[5]] = 2; by[m[5]].rel[x.id] = 2; } });
+    MINOR_SEED.forEach(function (m) { var x = { id: m[0], name: m[1], kind: m[2] === 'gang' ? 'shadow' : m[2] === 'guild' || m[2] === 'envoy' || m[2] === 'courier' ? 'power' : 'house', tier: 'minor', type: m[2], slug: m[3], leader: m[4], liege: m[5], seat: m[6], temper: m[2] === 'guild' || m[2] === 'gang' || m[2] === 'company' || m[2] === 'courier' ? 'Greedy' : m[2] === 'knight' ? 'Honourable' : 'Cautious', wealth: 2, strength: 1, crown: 0, party: 0, rel: {} }; f.push(x); by[x.id] = x; if (m[5] && by[m[5]]) { x.rel[m[5]] = 2; by[m[5]].rel[x.id] = 2; } });
     REL_SEED.concat(MINOR_REL).forEach(function (r) { if (!by[r[0]] || !by[r[1]]) return; by[r[0]].rel[r[1]] = r[2]; by[r[1]].rel[r[0]] = r[2]; });
     return { factions: f, news: [], next: null };
   }
