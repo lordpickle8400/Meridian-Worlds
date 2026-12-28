@@ -3397,7 +3397,7 @@
   }
   function loadTravel() {
     return Promise.all([
-      sb.from('travel_state').select('campaign_id, day, map_id, dest_x, dest_y, dest_label, mode, pace, terrain, rules, food, party_size, food_per_person, weather, arrival, calendar, notices, session, talk, seen, realism, chronicle, webs'),
+      sb.from('travel_state').select('campaign_id, day, map_id, dest_x, dest_y, dest_label, mode, pace, terrain, rules, food, party_size, food_per_person, weather, arrival, calendar, notices, session, talk, seen, realism, chronicle, webs, phase'),
       sb.from('travel_log').select('id, campaign_id, day, text, miles, map_id, from_x, from_y, to_x, to_y, food_used, paid, created_at').order('created_at', { ascending: false }).limit(500)
     ]).then(function (res) {
       res.forEach(function (r) { if (r.error) throw r.error; });
@@ -8717,7 +8717,7 @@
         (stopCount ? '<button type="button" class="btn small' + (ui.showTowns ? ' primary' : '') + '" data-act="show-towns" aria-pressed="' + !!ui.showTowns + '">' + (ui.showTowns ? 'Hide' : 'Show') + ' towns, tolls & ruins (' + stopCount + ')</button>' : '') +
         '<a class="btn small" href="#/map-edit/' + encodeURIComponent(m.id) + '">Edit map</a></div>' +
         (Number(m.miles_across) ? '<p class="note" style="margin:0">Scale: ' + Math.round(Number(m.miles_across)) + ' miles across.</p>' : '');
-      if (tstate && tstate.map_id === m.id) html += '<div class="actions"><span class="tag plain" style="font-size:13px">' + esc(dateShort(tstate)) + '</span><button type="button" class="btn small primary" data-act="next-day" data-camp="' + esc(tcamp.id) + '">Next day →</button><a class="btn small quiet" href="#/travel/' + encodeURIComponent(tcamp.slug) + '">Journey</a></div>';
+      if (tstate && tstate.map_id === m.id) html += '<div class="actions"><span class="tag plain" style="font-size:13px">' + esc(dateShort(tstate)) + '</span>' + dayBtnHtml(tcamp.id, 'btn small primary') + '<a class="btn small quiet" href="#/travel/' + encodeURIComponent(tcamp.slug) + '">Journey</a></div>';
       if (tstate && tstate.map_id === m.id) html += arrivalBlock(tcamp, true);
       else if (tcamp && !Number(m.miles_across)) html += '<p class="note" style="margin:0">Tip: set this map’s width in miles under Edit map so travel can be measured.</p>';
       if (placing) html += '<div class="empty" style="padding:10px 14px;border-style:solid;border-color:var(--accent);color:var(--text)">Tap the map to place <b>' + esc(placing.kind === 'party' ? 'the party' : placing.kind === 'dest' ? 'the destination' : placing.kind === 'cal1' ? 'one end of the scale bar (e.g. the 0)' : placing.kind === 'cal2' ? 'the other end of the scale bar' : placing.kind === 'character' ? charName(placing.characterId) : placing.kind === 'shop' ? (shopById(placing.shopId) || {}).name || 'the shop' : placing.kind === 'newshop' ? 'the new shop' : placing.kind === 'toll' ? 'the toll (on the bridge itself)' : placing.kind === 'ruin' ? 'the ruin' : placing.markerId ? 'this marker' : 'a new pin') + '</b>. <button type="button" class="btn small quiet" data-act="place-cancel">Cancel</button></div>';
@@ -11530,26 +11530,41 @@
   function openDayPrompt(campId) {
     if (!travel[campId]) return;
     ['night', 'day'].forEach(function (w) { var st = watchState(campId, w); st.d20 = ''; st.d100 = ''; });
-    ui.dayPrompt = { campId: campId, step: 'night', done: {} };
+    // The sun is up (phase 'day') until the DM taps: then it sets and the night roll comes. The moon is up (phase 'night') until the next tap: then the date moves and the day roll comes.
+    ui.dayPrompt = { campId: campId, step: travel[campId].phase === 'night' ? 'day' : 'night', done: {} };
     drawDayPrompt();
+  }
+  function dayPhase(campId) { return (travel[campId] || {}).phase === 'night' ? 'night' : 'day'; }
+  /* One round button. The sun is up by day, the moon by night; a tap turns it over, then the roll for the new half opens. */
+  function dayBtnHtml(campId, cls, text) {
+    var ph = dayPhase(campId), lab = ph === 'day' ? 'Nightfall' : 'Sunrise';
+    return '<button type="button" class="' + cls + ' daybtn is-' + ph + '" data-act="next-day" data-camp="' + esc(campId) + '" aria-label="' + (ph === 'day' ? 'Nightfall: the sun sets, the moon rises, and the night roll opens' : 'Sunrise: the next day begins and the day roll opens') + '">' +
+      '<span class="dsky" aria-hidden="true"><svg viewBox="0 0 24 24"><g class="dsun"><circle cx="12" cy="12" r="5" fill="#ffd24a"/><g stroke="#ffd24a" stroke-width="1.6" stroke-linecap="round"><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M5.3 18.7L7 17M17 7l1.7-1.7"/></g></g>' +
+      '<g class="dmoon"><path d="M16.5 15.2A6.6 6.6 0 0 1 8.8 7.5a6.6 6.6 0 1 0 7.7 7.7z" fill="#e8ecff"/></g></svg></span>' + (text === false ? '' : '<span class="dlab">' + lab + '</span>') + '</button>';
+  }
+  function dayTap(el) {
+    var campId = el.getAttribute('data-camp'); if (!travel[campId] || el.classList.contains('turning')) return;
+    var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (calm) return openDayPrompt(campId);
+    el.classList.add('turning'); setTimeout(function () { openDayPrompt(campId); }, 700);
   }
   function drawDayPrompt() {
     var box = document.getElementById('day-prompt'), P = ui.dayPrompt;
-    if (!P) { if (box) box.remove(); document.body.classList.remove('modal-open'); return; }
+    if (!P) { if (box) box.remove(); document.body.classList.remove('modal-open'); Array.prototype.forEach.call(document.querySelectorAll('.daybtn.turning'), function (b) { b.classList.remove('turning'); }); return; }
     if (!box) { box = document.createElement('div'); box.id = 'day-prompt'; box.className = 'ask-wrap'; document.body.appendChild(box); }
     document.body.classList.add('modal-open');
     var campId = P.campId, t = travel[campId], w = P.step, st = watchState(campId, w);
     var when = w === 'night' ? 'The night of ' + dateShort(t, t.day) : 'The day: ' + dateShort(t, t.day + 1);
     var auto = autoRegion(campId), pick = (ui.regionPick || {})[campId] || '';
     box.innerHTML = '<div class="ask day-ask" role="dialog" aria-modal="true" aria-labelledby="dp-h">' +
-      '<p class="eyebrow" style="margin:0 0 4px;font-size:11px">' + (w === 'night' ? 'Step 1 of 2' : 'Step 2 of 2') + '</p>' +
+      '<p class="eyebrow" style="margin:0 0 4px;font-size:11px">' + (w === 'night' ? 'The sun sets, the moon rises' : 'The moon sets, the sun rises') + '</p>' +
       '<h2 id="dp-h">' + (w === 'night' ? 'Night roll' : 'Day roll') + '</h2><p class="note" style="margin:0 0 10px">' + esc(when) + '. Rolled at the table: a d20 for how it goes (1 disaster, 5 or less bad, 15 or more good, 20 legendary), then a d100 for what happens.</p>' +
       '<div class="two"><div class="field"><label for="dp-d20">d20</label><input class="input dp-big" type="number" id="dp-d20" min="1" max="20" inputmode="numeric" value="' + esc(st.d20) + '" data-dp="d20"></div>' +
       '<div class="field"><label for="dp-d100">d100</label><input class="input dp-big" type="number" id="dp-d100" min="1" max="100" inputmode="numeric" value="' + esc(st.d100) + '" data-dp="d100"></div></div>' +
       '<div class="field"><label for="dp-region">Where they are</label><select id="dp-region" data-dp="region"><option value="">' + esc(auto ? 'From the map: ' + REGION_LABEL[auto] : 'Not sure: all-isles lists') + '</option>' +
         Object.keys(REGION_LABEL).map(function (k) { return '<option value="' + k + '"' + (pick === k ? ' selected' : '') + '>' + esc(REGION_LABEL[k]) + '</option>'; }).join('') + '</select></div>' +
       '<div id="dp-res" class="dp-res">' + watchResultHtml(campId, w) + '</div>' +
-      '<div class="actions" style="margin:12px 0 0"><button type="button" class="btn primary" data-act="dp-next">' + (w === 'night' ? 'Next: the day roll ›' : 'Start the day ›') + '</button><button type="button" class="btn" data-act="dp-skip">Skip this roll</button></div>' +
+      '<div class="actions" style="margin:12px 0 0"><button type="button" class="btn primary" data-act="dp-next">' + (w === 'night' ? 'Done: the night begins ›' : 'Start the day ›') + '</button><button type="button" class="btn" data-act="dp-skip">Skip this roll</button></div>' +
       '<p style="margin:10px 0 0"><button type="button" class="linkish note" data-act="dp-cancel">Not yet, stay on ' + esc(dateShort(t)) + '</button></p></div>';
     var f = document.getElementById('dp-d20'); if (f && !st.d20) setTimeout(function () { f.focus(); }, 30);
   }
@@ -11568,20 +11583,27 @@
       if (!r.text) return toast('Now the d100, or skip this roll.');
       P.done[P.step] = { who: watchState(P.campId, P.step).who, r: r };
     }
-    if (P.step === 'night') { P.step = 'day'; drawDayPrompt(); return; }
     var sh = document.createElement('div'); sh.style.cssText = 'position:fixed;inset:0;z-index:99'; document.body.appendChild(sh); setTimeout(function () { sh.remove(); }, 500);
     finishDayPrompt();
   }
   function finishDayPrompt() {
-    var P = ui.dayPrompt, campId = P.campId, t = travel[campId], day = num(t.day, 1);
+    var P = ui.dayPrompt, campId = P.campId, t = travel[campId], day = num(t.day, 1), d = P.done[P.step];
     ui.dayPrompt = null; drawDayPrompt();
-    var rows = [['night', day], ['day', day + 1]].filter(function (x) { return P.done[x[0]]; }).map(function (x) {
-      var d = P.done[x[0]];
-      return { campaign_id: campId, day: x[1], miles: 0, food_used: 0, map_id: t.map_id || null, text: (x[0] === 'day' ? 'Day' : 'Night') + ' (rolled ' + d.r.d20 + ')' + ': ' + String(d.r.text).split(' Play: ')[0] };
-    });
-    var go = function () { rememberMapScroll(); nextDay(campId); };
-    if (!rows.length) return go();
-    sb.from('travel_log').insert(rows).then(function (res) { if (res.error) fail(res.error, 'Could not log the rolls.'); go(); });
+    var first = function (x) { return String(x.r.text).split(' Play: ')[0]; };
+    if (P.step === 'night') {
+      var row = { campaign_id: campId, day: day, miles: 0, food_used: 0, map_id: t.map_id || null, text: d ? 'Night (rolled ' + d.r.d20 + '): ' + first(d) : 'Night passed quietly.' };
+      sb.from('travel_log').insert(row).then(function (r) {
+        if (r.error) throw r.error;
+        return sb.from('travel_state').update({ phase: 'night' }).eq('campaign_id', campId);
+      }).then(function (r) {
+        if (r.error) throw r.error;
+        return loadTravel();
+      }).then(function () { render(); }).catch(function (e) { fail(e, 'Could not save the night roll.'); });
+      return;
+    }
+    // Sunrise: the date moves, and the day's roll rides along in that day's journey entry.
+    ui.dayRoll = ui.dayRoll || {}; ui.dayRoll[campId] = d ? { day: day, text: 'Day (rolled ' + d.r.d20 + '): ' + first(d) } : null;
+    rememberMapScroll(); nextDay(campId);
   }
   function logWatch(campId, w) {
     var t = travel[campId], r = watchResult(campId, w), st = watchState(campId, w);
@@ -11614,7 +11636,7 @@
     };
     var html = mode === 'panel' ? '<div class="jr-panel"><p class="hero-date" style="margin:0 0 8px">' + esc(dayLine(t)) + ' <a class="btn small" href="#/calendar/' + encodeURIComponent(camp.slug) + '">Calendar</a> <a class="btn small" href="#/weather/' + encodeURIComponent(camp.slug) + '">Weather</a>' + '</p>'
       : '<section class="hero"><div class="hero-in"><p class="crumbs"><a href="#/wiki">Avarenth</a> › <a href="#/campaign/' + encodeURIComponent(camp.slug) + '">' + esc(camp.name) + '</a></p><h1>' + esc(dateShort(t)) + '</h1><p class="hero-date">' + esc(dayLine(t)) + ' <a class="btn small" href="#/calendar/' + encodeURIComponent(camp.slug) + '">Calendar</a> <a class="btn small" href="#/weather/' + encodeURIComponent(camp.slug) + '">Weather</a>' + '</p></div></section><div class="page">';
-    if (dm) html += '<div class="actions"><button type="button" class="btn primary" data-act="next-day" data-camp="' + esc(camp.id) + '">Next day →</button><button type="button" class="btn" data-act="undo-day" data-camp="' + esc(camp.id) + '"' + (log.length ? '' : ' disabled') + (isCodm() ? ' hidden' : '') + '>Undo last entry</button></div>';
+    if (dm) html += '<div class="actions">' + dayBtnHtml(camp.id, 'btn primary') + '<button type="button" class="btn" data-act="undo-day" data-camp="' + esc(camp.id) + '"' + (log.length ? '' : ' disabled') + (isCodm() ? ' hidden' : '') + '>Undo last entry</button></div>';
     html += arrivalBlock(camp);
     if (isDM() && loaded.realm) { publishTalk(camp); chronVisitSync(camp); visitSync(camp); }
     if (isDM()) { if (loaded.holdings) seenSync(camp); else if (!seenLoading) { seenLoading = true; loadHoldings().then(function () { seenLoading = false; seenSync(camp); }).catch(function () { seenLoading = false; }); } }
@@ -11993,7 +12015,9 @@
       var used = Math.min(need, have);
       entry.food_used = used;
       if (need > 0) entry.text += used < need ? ' Ran out of food (short ' + (Math.round((need - used) * 10) / 10) + ').' : ' Ate ' + used + ' food, ' + (Math.round((have - used) * 10) / 10) + ' left.';
-      var patch = { day: day + 1, food: Math.round((have - used) * 10) / 10 };
+      var dayRoll = ui.dayRoll && ui.dayRoll[campId];
+      if (dayRoll && dayRoll.day === day) entry.text += ' ' + dayRoll.text;
+      var patch = { day: day + 1, food: Math.round((have - used) * 10) / 10, phase: 'day' };
       if (moving) patch.arrival = arrival;
       var fresh = [];
       if (arrival && !arrival.ruin) fresh.push(gateCheck(campId, arrival.label, arrival.slug, day + 1));
@@ -12010,6 +12034,7 @@
         return sb.from('travel_log').insert(entry);
       }).then(function (r) {
         if (r.error) throw r.error;
+        if (ui.dayRoll) ui.dayRoll[campId] = null;
         return sb.from('travel_state').update(patch).eq('campaign_id', campId);
       }).then(function (r) {
         if (r.error) throw r.error;
@@ -12525,7 +12550,7 @@
       return Promise.all(steps);
     }).then(function (res) {
       res.forEach(function (r) { if (r.error) throw r.error; });
-      var up = { day: last.day, food: Number(travel[campId].food || 0) + Number(last.food_used || 0) };
+      var up = { day: last.day, food: Number(travel[campId].food || 0) + Number(last.food_used || 0), phase: /^Night (\(rolled|passed quietly)/.test(last.text || '') ? 'day' : 'night' };
       if (last.from_x != null) up.arrival = null;
       return sb.from('travel_state').update(up).eq('campaign_id', campId);
     }).then(function (r) {
@@ -17850,7 +17875,7 @@
       case 'spell-delete': return deleteSpell(el.getAttribute('data-name'));
       case 'new-article': ui.editCampaign = el.getAttribute('data-campaign') || null; go('#/new'); break;
       case 'crime-filter': ui.crimeFilter = el.getAttribute('data-f'); render(); break;
-      case 'next-day': openDayPrompt(el.getAttribute('data-camp')); break;
+      case 'next-day': dayTap(el); break;
       case 'dp-next': dayPromptStep(false); break;
       case 'dp-skip': dayPromptStep(true); break;
       case 'dp-cancel': ui.dayPrompt = null; drawDayPrompt(); break;
@@ -19198,7 +19223,7 @@
   function crumbsHtml(w) {
     var el = document.getElementById('at-crumbs');
     var jc = activeCamp(), jt = jc && travel[jc.id] && travel[jc.id].map_id === (w.map || {}).id ? travel[jc.id] : null;
-    var dayBits = jt && isDM() && !TABLE ? '<button type="button" class="at-btn small at-date" data-at="party" title="Open the journey">' + esc(dateShort(jt)) + '</button><button type="button" class="at-btn small at-next" data-act="next-day" data-camp="' + esc(jc.id) + '">Next day ›</button>' : '';
+    var dayBits = jt && isDM() && !TABLE ? '<button type="button" class="at-btn small at-date" data-at="party" title="Open the journey">' + esc(dateShort(jt)) + '</button>' + dayBtnHtml(jc.id, 'at-btn small at-next') : '';
     if (w.world) { el.innerHTML = '<b>' + esc(w.name) + '</b><span class="at-hintline">Drag to spin, pinch to zoom, tap a place</span>'; return; }
     if (!w.city) { el.innerHTML = '<button type="button" class="at-btn small" data-at="world">‹ World</button><b>' + esc(w.name) + '</b>' + dayBits + (AT.placing ? '<span class="at-placing">Tap the map to ' + (AT.placing === 'party' ? 'move the party' : AT.placing === 'tpin' ? 'drop your pin' : 'set the destination') + ' <button type="button" class="at-btn small" data-at="place-cancel">Cancel</button></span>' : ''); return; }
     var c = w.city;
