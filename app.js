@@ -12304,16 +12304,25 @@
   function newsArrives(campId, n, x, y) {
     var m = realmMapOf(campId); if (!m || n.ox == null || x == null) return null;
     var miles = mapMiles(m, n.ox, n.oy, x, y);
-    if (n.petty && miles > PETTY_REACH && n.fid !== 'gilded') return null;   // the Post's own news carries anywhere it has riders
+    if (n.petty && miles > PETTY_REACH * postReach(campId, n)) return null;
     if (n.far && miles > 15) return null;   // Coralyn keeps to itself: only its big news crosses the water
     return num(n.day, 0) + Math.ceil(miles / ((n.major ? NEWS_PACE.major : n.petty ? NEWS_PACE.petty : NEWS_PACE.move) * postSpeed(campId, n)));
   }
-  // The Gilded Post carries news: the stronger it is, the faster word moves (a tenth more per step of strength). If the Post is sour on the party, it is also quick to spread word of what the party did.
+  // The Gilded Post carries the isles' news, and how far and how fast it carries a story depends on how the Post stands with whoever the story is about.
+  // Friends (and the Post itself) get farther and faster; enemies get slowed and cut short. Strength adds a tenth per step. With no Post, nothing changes.
+  function postRel(R, g, n) {
+    if (n.fid === 'gilded') return 4;
+    if (n.deed || n.fid === 'party') return num(g.party, 0);
+    return num((g.rel || {})[n.fid], 0);
+  }
+  function postGet(campId) { var R = realm[campId]; return R && R.factions ? { R: R, g: R.factions.filter(function (x) { return x.id === 'gilded'; })[0] } : null; }
   function postSpeed(campId, n) {
-    var R = realm[campId], g = R && R.factions ? R.factions.filter(function (x) { return x.id === 'gilded'; })[0] : null; if (!g) return 1;
-    if (n.fid === 'gilded') return 2 + 0.1 * clamp(num(g.strength, 1), 1, 5);   // the Post carries its own news twice as fast, small or large, and it never stops short
-    if (n.petty) return 1;
-    return 1 + 0.1 * clamp(num(g.strength, 1), 1, 5) + (n.deed && num(g.party, 0) < 0 ? 0.5 : 0);
+    var o = postGet(campId); if (!o || !o.g) return 1;
+    return Math.max(0.5, 1 + 0.1 * clamp(num(o.g.strength, 1), 1, 5) + 0.25 * postRel(o.R, o.g, n));
+  }
+  function postReach(campId, n) {
+    var o = postGet(campId); if (!o || !o.g) return 1;
+    var r = postRel(o.R, o.g, n); return r >= 4 ? 99 : Math.max(0.5, 1 + 0.5 * r);
   }
   // What folk at (x, y) are talking about on this day: the last six weeks of news that has reached them.
   function newsAt(campId, x, y, day) {
