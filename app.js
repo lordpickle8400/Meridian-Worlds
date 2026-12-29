@@ -3564,7 +3564,7 @@
     var r = parseRoute();
     backbarSync(r);
     document.body.classList.toggle('atlas-mode', r.name === 'map' || r.name === '');
-    var brand = document.querySelector('.brand'); if (brand) brand.setAttribute('href', '#/wiki');
+    var brand = document.querySelector('.brand'); if (brand) { brand.setAttribute('href', '#/wiki'); brand.textContent = r.name === 'wiki' && session && isMember() ? '\u2039 MERIDIAN' : 'MERIDIAN'; }
     if (session && isMember() && headerLevel(r) === 'world') { worldChrome(r); return; }
     if (session && isMember() && !isDM()) {
       $barRight.innerHTML = barClockHtml() + roleBtnHtml() + '<a class="icon-btn" href="#/account" aria-label="Account">' + USER_ICON + '</a>';
@@ -19053,7 +19053,7 @@
     var q = globeProject((WORLD.isles[0] - 0.5) * 2 * Math.PI, (0.5 - WORLD.isles[1]) * Math.PI, R, W);
     GL.isles = q;
     if (cv.id === 'intro-cv' && INTRO && INTRO.tgt) GL.tq = globeProject((INTRO.tgt[0] - 0.5) * 2 * Math.PI, (0.5 - INTRO.tgt[1]) * Math.PI, R, W);
-    if (q.z > 0.05 && cv.id !== 'intro-cv') {
+    if (q.z > 0.05 && cv.id !== 'intro-cv' && !cv.classList.contains('pk-globe')) {
       ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, (q.z - 0.05) / 0.3));
       ctx.beginPath(); ctx.arc(q.x, q.y, 7, 0, 6.2832); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.stroke();
       ctx.beginPath(); ctx.arc(q.x, q.y, 7, 0, 6.2832); ctx.lineWidth = 2; ctx.strokeStyle = '#d9a94e'; ctx.stroke();
@@ -20883,12 +20883,12 @@
   }
 
   /* ================= Intro: a spinning globe while the archive loads ================= */
-  var INTRO = null;
+  var INTRO = null, PICK_AFTER_SIGNIN = false;
   function introWanted() {
     var h = location.hash;
     if (EMBED) return false;
     if (!(h === '' || h === '#' || h === '#/' || h === '#/wiki')) return false;
-    try { if (sessionStorage.getItem('av-intro')) return false; } catch (e) {}
+    try { if (sessionStorage.getItem('av-intro') && readLocal('av-world')) return false; } catch (e) {}
     return true;
   }
   function introStart() {
@@ -20897,14 +20897,20 @@
     el.innerHTML = '<div class="intro-top"><p class="intro-eyebrow">Welcome to</p><h1>Meridian<span class="wd">Worlds</span></h1><p class="intro-tag">Every legend needs a world</p></div>' +
       '<canvas id="intro-cv" aria-hidden="true"></canvas>' +
       '<svg class="intro-line" aria-hidden="true"><defs><radialGradient id="intro-rg"><stop offset="0" stop-color="#6eaaff" stop-opacity="0"/><stop offset="90%" stop-color="#6eaaff" stop-opacity="0"/><stop offset="92%" stop-color="#6eaaff" stop-opacity=".35"/><stop offset="100%" stop-color="#6eaaff" stop-opacity="0"/></radialGradient></defs><circle id="intro-glow" fill="url(#intro-rg)" cx="0" cy="0" r="0"/><circle id="intro-rim" fill="none" stroke="rgba(140,190,255,.45)" stroke-width="1.5" cx="0" cy="0" r="0"/><line id="intro-ln" x1="0" y1="0" x2="0" y2="0"/><circle id="intro-ring" r="9" cx="0" cy="0"/><circle id="intro-dot" r="4" cx="0" cy="0"/></svg>' +
-      '<div class="intro-bot"><p class="intro-fact" id="intro-fact" aria-live="polite">Gathering the archive…</p><button type="button" class="btn primary intro-go" id="intro-go" hidden>Continue</button></div>';
+      '<div class="intro-bot"><p class="intro-fact" id="intro-fact" aria-live="polite">Gathering the archive…</p><p class="intro-go" id="intro-go" role="button" tabindex="0" hidden>Tap anywhere to continue</p></div>';
     document.body.appendChild(el);
-    var cv = el.querySelector('#intro-cv'), d = Math.round(Math.min(innerWidth * 0.94, innerHeight * 0.5)), S = Math.min(520, Math.round(d * Math.min(window.devicePixelRatio || 1, 1.5)));
+    addStars(el);
+    var cv = el.querySelector('#intro-cv'), d = Math.round(Math.min(innerWidth * 0.94, innerHeight * (innerHeight < 500 ? 0.34 : 0.5))), S = Math.min(520, Math.round(d * Math.min(window.devicePixelRatio || 1, 1.5)));
     cv.style.width = d + 'px'; cv.style.height = d + 'px'; cv.width = S; cv.height = S;
     INTRO = { el: el, cv: cv, ready: false, raf: 0, last: 0, saved: { lon0: GL.lon0, lat0: GL.lat0, zoom: GL.zoom }, facts: [], fi: 0, anchor: false, closing: 0 };
     GL.zoom = 1; GL.lat0 = 0.35; GL.vLon = 0;
-    el.querySelector('#intro-go').addEventListener('click', introClose);
-    loadWorld().then(function () {
+    el.addEventListener('click', function () { if (INTRO && INTRO.ready) introClose(); });
+    el.tabIndex = -1; frontInert(true); el.focus();
+    el.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && INTRO && INTRO.ready) { e.preventDefault(); introClose(); } });
+    globeTexture().then(function () { if (INTRO && !INTRO.raf) INTRO.raf = requestAnimationFrame(introFrame); }).catch(function () {});
+  }
+  function globeTexture() {
+    return loadWorld().then(function () {
       if (GL.tex) return;
       return new Promise(function (res) {
         var im = new Image();
@@ -20915,7 +20921,7 @@
         };
         im.onerror = res; im.src = WORLD.src;
       });
-    }).then(function () { if (INTRO && !INTRO.raf) INTRO.raf = requestAnimationFrame(introFrame); }).catch(function () {});
+    });
   }
   function introFrame(ts) {
     var I = INTRO; if (!I) return;
@@ -20970,6 +20976,7 @@
     I.timer = setTimeout(introNext, 5200);
   }
   function introReady() {
+    if (PICK_AFTER_SIGNIN && session) { PICK_AFTER_SIGNIN = false; var rn = parseRoute().name; if (!readLocal('av-world') && (rn === 'wiki' || rn === '')) pickerOpen(); }
     var I = INTRO; if (!I || I.ready) return;
     if (!session) return introDone(true);
     I.ready = true; I.facts = introFacts();
@@ -20978,7 +20985,9 @@
   }
   function introClose() {
     var I = INTRO; if (!I || I.closing) return;
-    clearTimeout(I.timer); I.closing = Date.now(); I.anchor = false; I.el.classList.add('out');
+    clearTimeout(I.timer); I.closing = Date.now(); I.anchor = false;
+    if (!readLocal('av-world')) pickerOpen();
+    I.el.classList.add('out');
     if (!I.raf) I.raf = requestAnimationFrame(introFrame);
     setTimeout(introDone, 900);
   }
@@ -20987,9 +20996,89 @@
     INTRO = null; clearTimeout(I.timer); cancelAnimationFrame(I.raf);
     GL.lon0 = I.saved.lon0; GL.lat0 = I.saved.lat0; GL.zoom = I.saved.zoom; GL.dirty = true;
     try { sessionStorage.setItem('av-intro', '1'); } catch (e) {}
+    if (quick && !session) PICK_AFTER_SIGNIN = true;
     if (I.el.parentNode) I.el.parentNode.removeChild(I.el);
+    frontInert(!!document.getElementById('picker'));
     helperSync();
   }
+
+  /* ================= World picker: the front door ================= */
+  // While a front-door screen is up, the page behind can't be focused or tapped.
+  function frontInert(on) { var app = document.getElementById('app'); if (app) app.inert = on; }
+  function pickerClose() {
+    var el = document.getElementById('picker'); if (el && el.parentNode) el.parentNode.removeChild(el);
+    if (!INTRO) frontInert(false);
+  }
+  // Phone Back (or any move to another page) puts the picker away.
+  window.addEventListener('hashchange', function () { var el = document.getElementById('picker'), n = parseRoute().name; if (el && !el.classList.contains('out') && n !== 'wiki' && n !== '') pickerClose(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !INTRO) pickerClose(); });
+  function addStars(el) {
+    var c = document.createElement('canvas'), w = innerWidth, h = innerHeight, d = Math.min(window.devicePixelRatio || 1, 2);
+    c.className = 'stars'; c.setAttribute('aria-hidden', 'true'); c.width = w * d; c.height = h * d;
+    var g = c.getContext('2d'); g.scale(d, d); g.fillStyle = '#fff';
+    for (var i = 0, n = Math.round(w * h / 2600); i < n; i++) {
+      var big = Math.random() < 0.06;
+      g.globalAlpha = big ? 0.55 + Math.random() * 0.4 : 0.15 + Math.random() * 0.45;
+      g.beginPath(); g.arc(Math.random() * w, Math.random() * h, big ? 0.9 + Math.random() * 0.7 : 0.3 + Math.random() * 0.6, 0, 6.2832); g.fill();
+    }
+    el.insertBefore(c, el.firstChild);
+  }
+  function pickerOpen() {
+    if (document.getElementById('picker')) return;
+    var el = document.createElement('div'); el.id = 'picker'; el.className = 'intro picker'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Choose a world');
+    el.innerHTML = '<p class="pk-brand">Meridian Worlds</p><div class="pk-car">' +
+      '<section class="pk-world" data-i="0"><h2>Avarenth</h2><p>The Canon World</p><canvas class="pk-globe" aria-hidden="true"></canvas><button type="button" class="btn primary" data-pk="open">Open Avarenth</button></section>' +
+      '<section class="pk-world" data-i="1"><h2>Create New</h2><p>Your Own Personal World</p><div class="pk-globe pk-blank" aria-hidden="true"></div><button type="button" class="btn" disabled>Coming soon</button></section></div>' +
+      '<div class="pk-nav"><button type="button" class="btn quiet" data-pk="prev" aria-label="Previous world">&#8249;</button><button type="button" class="btn quiet" data-pk="next" aria-label="Next world">&#8250;</button></div>';
+    document.body.appendChild(el);
+    addStars(el);
+    frontInert(true);
+    var page = 0, x0 = null, swiped = false, leaving = false, car = el.querySelector('.pk-car');
+    function show(n) {
+      page = Math.max(0, Math.min(1, n));
+      el.querySelectorAll('.pk-world').forEach(function (s) {
+        var off = Number(s.getAttribute('data-i')) - page;
+        s.style.transform = 'translateX(' + off * 68 + '%) scale(' + (off ? 0.72 : 1) + ')';
+        s.classList.toggle('side', off !== 0);
+        s.querySelector('button').tabIndex = off ? -1 : 0;
+      });
+      el.querySelector('[data-pk="prev"]').disabled = page === 0;
+      el.querySelector('[data-pk="next"]').disabled = page === 1;
+    }
+    car.addEventListener('pointerdown', function (e) { x0 = e.clientX; swiped = false; });
+    car.addEventListener('pointerup', function (e) { if (x0 === null) return; var d = e.clientX - x0; x0 = null; if (Math.abs(d) > 40) { swiped = true; show(page + (d < 0 ? 1 : -1)); setTimeout(function () { swiped = false; }, 60); } });
+    car.addEventListener('pointercancel', function () { x0 = null; });
+    el.addEventListener('click', function (e) {
+      if (leaving) return;
+      if (swiped) { swiped = false; return; }
+      var b = e.target.closest('[data-pk]'), s = e.target.closest('.pk-world');
+      if (s && s.classList.contains('side')) return show(Number(s.getAttribute('data-i')));
+      if (!b) return;
+      var a = b.getAttribute('data-pk');
+      if (a === 'prev') return show(page - 1);
+      if (a === 'next') return show(page + 1);
+      leaving = true; writeLocal('av-world', 'avarenth');
+      if (parseRoute().name !== 'wiki') go('#/wiki');
+      el.classList.add('out', 'enter');
+      setTimeout(pickerClose, 900);
+    });
+    show(0);
+    globeTexture().then(function () {
+      var cv = el.querySelector('canvas.pk-globe');
+      if (!cv || !GL.tex || !el.parentNode) return;
+      var keep = { lon0: GL.lon0, lat0: GL.lat0, zoom: GL.zoom };
+      cv.width = cv.height = Math.round(280 * Math.min(window.devicePixelRatio || 1, 1.5));
+      GL.zoom = 0.5 / 0.46; GL.lat0 = 0.35; GL.lon0 = (WORLD.isles[0] - 0.5) * 2 * Math.PI;
+      drawGlobe(cv);
+      GL.lon0 = keep.lon0; GL.lat0 = keep.lat0; GL.zoom = keep.zoom; GL.out = null; GL.dirty = true;
+    }).catch(function () {});
+  }
+  // On the World tab the name in the corner leads back to the world picker.
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.brand');
+    if (!b || !session || !isMember() || parseRoute().name !== 'wiki') return;
+    e.preventDefault(); pickerOpen();
+  });
 
   /* ================= Boot ================= */
   try { var cached = readLocal('avarenth-look'); if (cached) look = normalizeLook(JSON.parse(cached)); } catch (e) {}
