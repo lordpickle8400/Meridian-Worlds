@@ -3124,6 +3124,7 @@
   var campaigns = [];
   var memberships = [];
   var pins = {};
+  var requests = [];   // campaign join requests: the DM sees all, a player sees their own
   var crimes = [];
   var maps = [];
   var markers = {};   // map id -> markers
@@ -3407,7 +3408,33 @@
       travelLog = res[1].data || [];
     });
   }
-  function loadAll() { return Promise.all([loadWiki(), loadCharacters(), loadMembers(), loadCrimes(), loadMaps(), loadTravel(), loadReputation(), loadHoldings(), loadShops(), loadCustomSubs(), loadHomebrew(), isDM() ? loadSpells() : null, isDM() ? loadRealm() : null]); }
+  function loadAll() { return Promise.all([loadWiki(), loadCharacters(), loadMembers(), loadCrimes(), loadMaps(), loadTravel(), loadReputation(), loadHoldings(), loadShops(), loadCustomSubs(), loadHomebrew(), loadRequests(), isDM() ? loadSpells() : null, isDM() ? loadRealm() : null]); }
+  function loadRequests() {
+    return sb.rpc('join_requests_list').then(function (r) { requests = !r.error && Array.isArray(r.data) ? r.data : []; });
+  }
+  function myRequests() { return requests.filter(function (x) { return x.user_id === uid(); }); }
+  function prettyCode(c) { c = String(c || ''); return c.length === 7 ? c.slice(0, 3) + '-' + c.slice(3) : c; }
+  function requestsHtml(list) {
+    if (!list.length) return '';
+    return '<section class="block"><h2 class="sec-title">Wants to join<small>' + list.length + '</small></h2><div class="tbl">' + list.map(function (x) {
+      var ids = ' data-camp="' + esc(x.campaign_id) + '" data-user="' + esc(x.user_id) + '"';
+      return '<div class="tbl-row"><div class="main"><b>' + esc(x.player_name || 'Unnamed') + '</b><span>' + esc(x.campaign_name) + (x.player_role === 'pending' ? ' · new account' : '') + '</span></div>' +
+        '<button type="button" class="btn small primary" data-act="join-ok"' + ids + '>Approve</button><button type="button" class="btn small quiet" data-act="join-no"' + ids + '>Decline</button></div>';
+    }).join('') + '</div></section>';
+  }
+  // A campaign invite link leaves its code behind; it is used once the person is signed in.
+  function takeInvite() {
+    var meta = (session && session.user && session.user.user_metadata) || {};
+    var code = readLocal('av-invite') || (profile && profile.role === 'pending' && meta.invite) || '';
+    var forget = function () { try { localStorage.removeItem('av-invite'); } catch (e) { } if (meta.invite && sb.auth.updateUser) { meta.invite = null; sb.auth.updateUser({ data: { invite: null } }); } };
+    if (!code || !profile) return Promise.resolve();
+    if (realDM()) { forget(); return Promise.resolve(); }
+    return sb.rpc('request_join', { code: code }).then(function (r) {
+      if (r.error || !r.data) return;
+      forget();
+      toast(r.data.error || (r.data.member ? 'You’re already in ' + r.data.name : 'Asked to join ' + r.data.name + '. Waiting for the DM.'));
+    });
+  }
   function loadMembers() {
     if (!isDM()) return Promise.resolve();
     return sb.from('profiles').select('id, display_name, role, created_at').order('created_at').then(function (r) {
@@ -3564,7 +3591,7 @@
     var r = parseRoute();
     backbarSync(r);
     document.body.classList.toggle('atlas-mode', r.name === 'map' || r.name === '');
-    var brand = document.querySelector('.brand'); if (brand) { brand.setAttribute('href', '#/wiki'); brand.textContent = r.name === 'wiki' && session && isMember() ? '\u2039 MERIDIAN' : 'MERIDIAN'; }
+    var brand = document.querySelector('.brand'); if (brand) { brand.setAttribute('href', '#/wiki'); brand.textContent = r.name === 'wiki' && session && realDM() ? '\u2039 MERIDIAN' : 'MERIDIAN'; }
     if (session && isMember() && headerLevel(r) === 'world') { worldChrome(r); return; }
     if (session && isMember() && !isDM()) {
       $barRight.innerHTML = barClockHtml() + roleBtnHtml() + '<a class="icon-btn" href="#/account" aria-label="Account">' + USER_ICON + '</a>';
@@ -3674,7 +3701,7 @@
       case 'build': return renderBuild();
       case 'level-up': return renderLevelUp(r.arg);
       case 'multiclass': return renderMulticlass(r.arg);
-      case 'join': return renderJoin();
+      case 'join': return renderJoin(r.arg);
       case 'rules': return renderRules(r.arg);
       case 'spells': return renderSpells();
       case 'party': return renderCharacters();
@@ -3913,6 +3940,7 @@
     $view.innerHTML = '<div class="auth">' +
       '<h1>MERIDIAN<span class="wd">WORLDS</span></h1><p class="eyebrow sub">The World</p>' +
       '<div class="seg" role="group" aria-label="Account" style="align-self:center"><button type="button" data-act="authmode" data-mode="signin" aria-pressed="' + !signup + '">Sign in</button><button type="button" data-act="authmode" data-mode="signup" aria-pressed="' + signup + '">Create account</button></div>' +
+      (readLocal('av-invite') ? '<p class="note" style="text-align:center">You’ve been invited to a campaign. Sign in or create an account.</p>' : '') +
       '<form class="form" id="auth-form" novalidate>' +
       (signup ? '<div class="field"><label for="a-name">Your name</label><input type="text" id="a-name" autocomplete="nickname" placeholder="What the table calls you"></div>' : '') +
       '<div class="field"><label for="a-email">Email</label><input type="email" id="a-email" autocomplete="email" required></div>' +
@@ -3931,7 +3959,7 @@
     if (ui.authMode === 'signup') {
       if (pass.length < 6) return show('Use at least 6 characters for the password.');
       var name = (document.getElementById('a-name').value || '').trim();
-      sb.auth.signUp({ email: email, password: pass, options: { data: { display_name: name }, emailRedirectTo: location.origin + location.pathname } }).then(function (r) {
+      sb.auth.signUp({ email: email, password: pass, options: { data: { display_name: name, invite: readLocal('av-invite') || null }, emailRedirectTo: location.origin + location.pathname } }).then(function (r) {
         if (r.error) return show(r.error.message);
         if (!r.data.session) {
           ui.authMode = 'signin';
@@ -3948,6 +3976,7 @@
   function renderPending() {
     $view.innerHTML = '<div class="auth"><h1>MERIDIAN<span class="wd">WORLDS</span></h1><p class="eyebrow sub">Almost there</p>' +
       '<div class="empty">Your account is set up as <b>' + esc(profile.display_name || 'a new player') + '</b>. The DM needs to approve you before the map and your character sheet open up. Once they do, tap Check again.</div>' +
+      (myRequests().length ? '<p class="note" style="text-align:center">You asked to join ' + myRequests().map(function (x) { return '<b>' + esc(x.campaign_name) + '</b>'; }).join(', ') + '.</p>' : '') +
       '<div class="actions" style="justify-content:center"><button type="button" class="btn primary" data-act="recheck">Check again</button><button type="button" class="btn" data-act="signout">Sign out</button></div></div>';
   }
   // How-to text: shown in full the first time, then folded behind a small "How this works" button.
@@ -4195,14 +4224,18 @@
     // Campaigns come first: a round emblem with the campaign's name under it.
     var camps = myCampaigns().slice().sort(function (a, b) { return (a.status === 'finished') - (b.status === 'finished'); });
     html += '<section class="block camps-row"><h2 class="sec-title">Campaigns<small><a class="camp-add" href="' + (isDM() ? '#/campaign-edit' : '#/join') + '" aria-label="' + (isDM() ? 'New campaign' : 'Join a campaign') + '" title="' + (isDM() ? 'New campaign' : 'Join a campaign') + '">+</a></small></h2>';
-    if (camps.length) {
+    var waiting = isDM() ? [] : myRequests();
+    if (camps.length || waiting.length) {
       html += '<div class="camps">' + camps.map(function (c) {
         return '<button type="button" class="camp-btn" data-act="open-camp" data-id="' + esc(c.id) + '"' + (c.status === 'finished' ? ' data-done="1"' : '') + '>' + campEmblem(c) + '<span class="camp-name">' + esc(c.name) + '</span></button>';
+      }).join('') + waiting.map(function (x) {
+        return '<div class="camp-btn camp-wait">' + campEmblem({ name: x.campaign_name }) + '<span class="camp-name">' + esc(x.campaign_name) + '<br><small>Waiting for DM</small></span></div>';
       }).join('') + '</div>';
     } else {
-      html += '<div class="empty">' + (isDM() ? 'No campaigns yet. Tap “New campaign” to start one.' : 'You’re not in a campaign yet. Ask your DM for the campaign PIN, then tap “Join a campaign”.') + '</div>';
+      html += '<div class="empty">' + (isDM() ? 'No campaigns yet. Tap “New campaign” to start one.' : 'You’re not in a campaign yet. Tap + and enter the campaign code from your DM.') + '</div>';
     }
     html += '</section>';
+    if (dmView()) html += requestsHtml(requests);
     if (dmView()) {
       html += '<div class="actions"><button type="button" class="btn primary" data-act="new-article" data-campaign="">+ World article</button><a class="btn" href="#/customize">Customize</a></div>';
     }
@@ -4225,7 +4258,7 @@
     if (!loaded.wiki) { $view.innerHTML = '<div class="page"><div class="empty">Opening the archive…</div></div>'; return; }
     var camp = campaignBySlug(slug);
     if (!camp || !(isDM() || myCampaigns().indexOf(camp) >= 0)) {
-      $view.innerHTML = '<div class="page narrow"><div class="empty">That campaign doesn’t exist, or you haven’t joined it.</div><div class="actions"><a class="btn" href="#/join">Join with a PIN</a><a class="btn" href="#/wiki">Back to the world</a></div></div>';
+      $view.innerHTML = '<div class="page narrow"><div class="empty">That campaign doesn’t exist, or you haven’t joined it.</div><div class="actions"><a class="btn" href="#/join">Join with a code</a><a class="btn" href="#/wiki">Back to the world</a></div></div>';
       return;
     }
     var list = visibleArticles().filter(function (a) { return a.campaign_id === camp.id; });
@@ -4234,6 +4267,11 @@
     if (camp.summary) html += '<p class="lede">' + inline(camp.summary) + '</p>';
     if (dmView()) {
       html += '<div class="actions"><button type="button" class="btn primary" data-act="new-article" data-campaign="' + esc(camp.id) + '">+ Campaign article</button><a class="btn" href="#/campaign-edit/' + encodeURIComponent(camp.slug) + '">Edit campaign</a><button type="button" class="btn" data-act="new-map" data-campaign="' + esc(camp.id) + '">+ Add map</button></div>';
+    }
+    if (dmView()) {
+      html += requestsHtml(requests.filter(function (x) { return x.campaign_id === camp.id; }));
+      if (pins[camp.id] && camp.status === 'active') html += '<section class="block"><h2 class="sec-title">Invite players</h2><div class="group-box"><p class="camp-code">' + esc(prettyCode(pins[camp.id])) + '</p><p class="note">New players: send the link. Players who already have an account: give them this code. You approve each one.</p>' +
+        '<div class="actions"><button type="button" class="btn primary" data-act="copy-invite" data-id="' + esc(camp.id) + '">Copy invite link</button><button type="button" class="btn quiet" data-act="new-code" data-id="' + esc(camp.id) + '">' + (ui.pendingDelete === 'code' + camp.id ? 'Tap again: old code stops working' : 'New code') + '</button></div></div></section>';
     }
     if (camp.status !== 'finished' || dmView()) html += journeySummary(camp);
     // A campaign shows its own articles plus all world lore, so players can look up rules and history.
@@ -4263,9 +4301,9 @@
       '<div><p class="eyebrow">' + (camp ? 'Edit campaign' : 'New campaign') + '</p><h1 class="page-title">' + (camp ? esc(camp.name) : 'Start a campaign') + '</h1></div>' +
       '<div class="field"><label for="cp-name">Campaign name</label><input type="text" id="cp-name" maxlength="80" value="' + esc(c.name) + '" placeholder="e.g. The Dornish Isles"></div>' +
       '<div class="field"><label for="cp-summary">Summary</label><textarea id="cp-summary" style="min-height:90px" placeholder="What this campaign is about">' + esc(c.summary) + '</textarea></div>' +
-      '<div class="field"><label for="cp-pin">Join PIN</label><input type="text" id="cp-pin" maxlength="12" autocomplete="off" value="' + esc(camp ? (pins[camp.id] || '') : '') + '" placeholder="4 to 12 letters or numbers"><span class="hint">Players enter this to join. Leave it empty to add players only by hand.</span></div>' +
+      (camp ? '' : '<p class="note">An invite code and link are made when you save.</p>') +
       '<div class="field"><label for="cp-level">Starting level</label><input type="number" id="cp-level" min="1" max="20" inputmode="numeric" value="' + num(c.start_level, 1) + '"><p class="note" style="margin:4px 0 0">New characters in this campaign must be built at this level to finish. Raise it later to level everyone up.</p></div>' +
-      '<div class="field"><label for="cp-status">Status</label><select id="cp-status"><option value="active"' + (c.status === 'active' ? ' selected' : '') + '>Active</option><option value="finished"' + (c.status === 'finished' ? ' selected' : '') + '>Finished (PIN stops working)</option></select></div>' +
+      '<div class="field"><label for="cp-status">Status</label><select id="cp-status"><option value="active"' + (c.status === 'active' ? ' selected' : '') + '>Active</option><option value="finished"' + (c.status === 'finished' ? ' selected' : '') + '>Finished (invite code stops working)</option></select></div>' +
       '<div class="sticky-actions"><button type="submit" class="btn primary" id="cp-save">Save</button><a class="btn" href="' + (camp ? '#/campaign/' + encodeURIComponent(camp.slug) : '#/wiki') + '">Cancel</a>' +
       (camp ? '<button type="button" class="btn danger" data-act="delete-campaign" data-id="' + esc(camp.id) + '" style="margin-left:auto">' + (ui.pendingDelete === camp.id ? 'Tap again to delete' : 'Delete') + '</button>' : '') + '</div>' +
       (camp ? '<p class="note">Deleting a campaign moves its articles to world lore and leaves its characters without a campaign. Nothing else is deleted.</p>' : '') +
@@ -4275,9 +4313,7 @@
   function saveCampaign(form) {
     var id = form.getAttribute('data-id');
     var name = document.getElementById('cp-name').value.trim();
-    var pin = document.getElementById('cp-pin').value.trim();
     if (!name) { toast('Name the campaign first.'); return document.getElementById('cp-name').focus(); }
-    if (pin && !/^[A-Za-z0-9]{4,12}$/.test(pin)) return toast('Use 4 to 12 letters or numbers for the PIN.');
     var row = { name: name, summary: document.getElementById('cp-summary').value.trim(), status: document.getElementById('cp-status').value, start_level: Math.max(1, Math.min(20, num(document.getElementById('cp-level').value, 1))) };
     var btn = document.getElementById('cp-save');
     btn.disabled = true;
@@ -4292,32 +4328,33 @@
     write.then(function (r) {
       if (r.error) throw r.error;
       var cid = r.data.id, cslug = r.data.slug;
-      var pinWrite = pin ? sb.from('campaign_pins').upsert({ campaign_id: cid, pin: pin }) : !id || isCodm() ? Promise.resolve({}) : sb.from('campaign_pins').delete().eq('campaign_id', cid);
-      return pinWrite.then(function (r2) {
-        if (r2.error) throw r2.error;
-        if (!id) return sb.from('campaign_members').insert({ campaign_id: cid, user_id: uid() }).then(function () { return cslug; });
-        return cslug;
-      });
+      if (!id) return sb.from('campaign_members').insert({ campaign_id: cid, user_id: uid() }).then(function () { return cslug; });
+      return cslug;
     }).then(function (cslug) {
       return loadWiki().then(function () { toast('Saved'); go('#/campaign/' + encodeURIComponent(cslug)); });
     }).catch(function (e) { btn.disabled = false; fail(e, 'Could not save the campaign.'); });
   }
 
-  function renderJoin() {
+  function renderJoin(code) {
     var mine = myCampaigns();
-    $view.innerHTML = '<div class="page narrow"><div><p class="eyebrow">Campaigns</p><h1 class="page-title">Join a campaign</h1><p class="note" style="margin:6px 0 0">Your DM will give you the campaign’s PIN.</p></div>' +
-      '<form class="form" id="join-form" novalidate><div class="field"><label for="join-pin">Campaign PIN</label><input type="text" id="join-pin" maxlength="12" autocomplete="off" autocapitalize="off" inputmode="text" style="font-family:var(--ui);font-size:22px;letter-spacing:0.15em"></div>' +
-      '<p class="err" id="join-err" role="alert" hidden></p><div class="actions"><button type="submit" class="btn primary">Join</button><a class="btn" href="#/wiki">Cancel</a></div></form>' +
+    $view.innerHTML = '<div class="page narrow"><div><p class="eyebrow">Campaigns</p><h1 class="page-title">Join a campaign</h1><p class="note" style="margin:6px 0 0">Your DM will give you the campaign code.</p></div>' +
+      '<form class="form" id="join-form" novalidate><div class="field"><label for="join-pin">Campaign code</label><input type="text" id="join-pin" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC-2345" value="' + esc(code || '') + '" style="font-family:var(--ui);font-size:22px;letter-spacing:0.15em;text-transform:uppercase"></div>' +
+      '<p class="err" id="join-err" role="alert" hidden></p><div class="actions"><button type="submit" class="btn primary">Ask to join</button><a class="btn" href="#/wiki">Cancel</a></div></form>' +
       (mine.length ? '<section class="block"><h2 class="sec-title">You’re in</h2><div class="list">' + mine.map(function (c) { return '<a class="row" href="#/campaign/' + encodeURIComponent(c.slug) + '"><span class="row-main"><b>' + esc(c.name) + '</b><span>' + (c.status === 'finished' ? 'Finished' : 'Active') + '</span></span></a>'; }).join('') + '</div></section>' : '') +
       '</div>';
   }
   function submitJoin() {
     var code = document.getElementById('join-pin').value.trim();
     var $err = document.getElementById('join-err');
-    if (!code) { $err.textContent = 'Enter the PIN your DM gave you.'; $err.hidden = false; return; }
-    sb.rpc('join_campaign', { code: code }).then(function (r) {
-      if (r.error) { $err.textContent = r.error.message || 'That PIN didn’t work.'; $err.hidden = false; return; }
-      return Promise.all([loadWiki(), loadCharacters()]).then(function () { toast('You joined the campaign'); go('#/campaign/' + encodeURIComponent(r.data)); });
+    var show = function (m) { $err.textContent = m; $err.hidden = false; };
+    if (!code) return show('Enter the code your DM gave you.');
+    sb.rpc('request_join', { code: code }).then(function (r) {
+      if (r.error || !r.data) return show((r.error && r.error.message) || 'Could not send that. Try again.');
+      if (r.data.error) return show(r.data.error);
+      return loadRequests().then(function () {
+        if (r.data.member) { toast('You’re already in ' + r.data.name); return go('#/campaign/' + encodeURIComponent(r.data.slug)); }
+        toast('Asked to join ' + r.data.name); go('#/wiki');
+      });
     });
   }
 
@@ -4615,7 +4652,8 @@
     var row = function (m) {
       var you = m.id === uid();
       var tag = m.role === 'dm' ? '<span class="tag ok">DM</span>' : m.role === 'player' ? '<span class="tag plain">Player</span>' : m.role === 'codm' ? '<span class="tag ok">Co-DM</span>' : '<span class="tag">Waiting</span>';
-      var btn = you || m.role === 'dm' ? '' : m.role === 'pending'
+      var asked = requests.some(function (x) { return x.user_id === m.id; });
+      var btn = you || m.role === 'dm' || (m.role === 'pending' && asked) ? '' : m.role === 'pending'
         ? '<button type="button" class="btn small primary" data-act="role" data-id="' + esc(m.id) + '" data-role="player">Approve</button>'
         : '<button type="button" class="btn small" data-act="role" data-id="' + esc(m.id) + '" data-role="pending">Remove access</button>';
       var campRow = '';
@@ -4627,7 +4665,8 @@
       }
       return '<div class="tbl-row" style="border-bottom:' + (campRow ? '0' : '1px solid var(--soft)') + '"><div class="main"><b>' + esc(m.display_name || 'Unnamed') + (you ? ' (you)' : '') + '</b>' + (m.created_at && !isNaN(new Date(m.created_at)) ? '<span>Joined ' + esc(new Date(m.created_at).toLocaleDateString()) + '</span>' : '') + '</div>' + tag + btn + '</div>' + (campRow ? campRow + '<div style="border-bottom:1px solid var(--soft)"></div>' : '');
     };
-    var html = '<div class="page narrow"><div><p class="eyebrow">Your table</p><h1 class="page-title">Players</h1>' + helpNote('members', 'Send your players the app link. When they create an account, approve them here. Then give them a campaign’s PIN, or tap a campaign under their name to add them yourself.') + '</div>';
+    var html = '<div class="page narrow"><div><p class="eyebrow">Your table</p><h1 class="page-title">Players</h1>' + helpNote('members', 'Send a new player the invite link from the campaign’s page. They make an account, ask to join, and you approve them here. Someone who already has an account taps + and enters the campaign code.') + '</div>';
+    html += requestsHtml(requests);
     html += '<section class="block"><h2 class="sec-title">Waiting for approval<small>' + pending.length + '</small></h2>' + (pending.length ? '<div class="tbl">' + pending.map(row).join('') + '</div>' : '<div class="empty">Nobody is waiting right now.</div>') + '</section>';
     html += '<section class="block"><h2 class="sec-title">At the table</h2><div class="tbl">' + rest.map(row).join('') + '</div></section>';
     var testFirst = campaigns.slice().sort(function (a, b) { return /test/i.test(b.name) - /test/i.test(a.name); });
@@ -5344,7 +5383,7 @@
     if (spells === null && b.step >= 6) { loadSpells().then(render).catch(function (e) { fail(e); }); }
     var steps = buildSteps(b), step = steps[b.step];
     var stepErr = buildStepError(b);
-    var html = '<div class="page bd"><div class="bd-top"><p class="crumbs"><a href="#/characters">Characters</a></p><h1 class="page-title">Build a character</h1></div>' +
+    var html = '<div class="page bd"><div class="bd-top"><p class="crumbs"><a href="#/characters">Characters</a></p><h1 class="page-title">Build a character</h1>' + (ui.skipTo ? '<a class="btn quiet" href="#/campaign/' + encodeURIComponent(ui.skipTo.slug) + '">Skip for now</a>' : '') + '</div>' +
       '<nav class="bd-steps" aria-label="Steps"><ol>' + steps.map(function (t, i) {
         var reach = i <= b.step || (i === b.step + 1 && !stepErr);
         return '<li' + (i === b.step ? ' aria-current="step"' : '') + (i < b.step ? ' class="done"' : '') + '><button type="button" data-act="bd-goto" data-i="' + i + '"' + (reach ? '' : ' disabled') + '><span class="n">' + (i < b.step ? '✓' : i + 1) + '</span><span class="t">' + esc(t) + '</span></button></li>';
@@ -17732,7 +17771,7 @@
     if (/^comm-/.test(act)) { var csh = shopById(el.getAttribute('data-shop')); if (!csh) return; if (act === 'comm-order') commissionOrder(csh); else if (act === 'comm-collect') commissionCollect(csh, num(el.getAttribute('data-i'), -1)); else if (act === 'comm-cancel') commissionCancel(csh, num(el.getAttribute('data-i'), -1)); return; }
     switch (act) {
       case 'signout': sb.auth.signOut(); break;
-      case 'recheck': loadProfile().then(function () { if (isMember()) return loadAll().then(startLive); }).then(render).catch(function (err) { fail(err); }); break;
+      case 'recheck': loadProfile().then(function () { if (isMember()) return loadAll().then(startLive); return loadRequests(); }).then(render).catch(function (err) { fail(err); }); break;
       case 'authmode': ui.authMode = el.getAttribute('data-mode'); renderAuth(); break;
       case 'hold-new': ui.bossDraft = null; ui.holdEdit = 'new'; ui.holdKind = 'ship'; ui.holdVessel = null; ui.holdDraftName = ''; ui.holdDel = null; render(); break;
       case 'hold-edit': ui.holdEdit = el.getAttribute('data-id'); ui.holdDel = null; render(); break;
@@ -18174,6 +18213,29 @@
           seat.then(function () { return Promise.all([loadMembers(), loadWiki()]); }).then(function () { toast(el.getAttribute('data-role') === 'player' ? 'Approved and seated in ' + (camp0 ? camp0.name : 'the campaign') : 'Access removed'); renderMembers(); });
         });
         break;
+      case 'join-ok': case 'join-no':
+        var okJoin = el.getAttribute('data-act') === 'join-ok';
+        el.disabled = true;
+        sb.rpc('answer_join', { cid: el.getAttribute('data-camp'), who: el.getAttribute('data-user'), approve: okJoin }).then(function (r) {
+          if (r.error) { el.disabled = false; return fail(r.error, 'Could not answer that request.'); }
+          loaded.members = false;
+          return Promise.all([loadRequests(), loadMembers(), loadWiki()]).then(function () { toast(okJoin ? 'Approved' : 'Declined'); render(); });
+        });
+        break;
+      case 'copy-invite':
+        var link = location.origin + location.pathname + '#/join/' + pins[el.getAttribute('data-id')];
+        if (navigator.clipboard) navigator.clipboard.writeText(link).then(function () { toast('Invite link copied'); }, function () { window.prompt('Copy this link', link); });
+        else window.prompt('Copy this link', link);
+        break;
+      case 'new-code':
+        var ncid = el.getAttribute('data-id');
+        if (ui.pendingDelete !== 'code' + ncid) { ui.pendingDelete = 'code' + ncid; render(); break; }
+        ui.pendingDelete = null;
+        sb.rpc('new_campaign_code', { cid: ncid }).then(function (r) {
+          if (r.error) return fail(r.error, 'Could not make a new code.');
+          pins[ncid] = r.data; toast('New code made'); render();
+        });
+        break;
       case 'codm-invite':
         sb.rpc('create_codm_invite', { cid: document.getElementById('codm-camp').value }).then(function (r) {
           if (r.error) return fail(r.error, 'Could not make the link.');
@@ -18182,7 +18244,7 @@
           renderMembers();
         });
         break;
-      case 'reload-members': loadMembers().then(renderMembers).catch(function (err) { fail(err); }); break;
+      case 'reload-members': Promise.all([loadMembers(), loadRequests()]).then(renderMembers).catch(function (err) { fail(err); }); break;
       case 'newchar': ui.newChar = true; renderCharacters(); var f = document.getElementById('nc-name'); if (f) f.focus(); break;
       case 'newchar-cancel': ui.newChar = false; renderCharacters(); break;
       case 'helper-save': helperSaveFromForm(); break;
@@ -18200,6 +18262,11 @@
         if (!ocamp) break;
         writeLocal('avarenth-camp', ocamp.id); AT.key = 'isles'; AT.sel = null;
         if (isDM()) { go('#/campaign/' + encodeURIComponent(ocamp.slug)); break; }
+        if (!realDM() && loaded.chars && !readLocal('av-offered-' + uid() + ocamp.id) && !characters.some(function (c) { return c.owner_id === uid() && c.campaign_id === ocamp.id; })) {
+          writeLocal('av-offered-' + uid() + ocamp.id, '1');
+          ui.build = newBuild(); ui.build.campaign = ocamp.id; ui.build.level = Math.max(1, num(ocamp.start_level, 1)); ui.skipTo = ocamp;
+          go('#/build'); break;
+        }
         go('#/campaign/' + encodeURIComponent(ocamp.slug));
         break;
       case 'blueprint-on': ui.blueprint = parseRoute().arg; ui.sheetTab = 'Features'; render(); break;
@@ -18926,6 +18993,7 @@
     if (r.name !== 'characters') { ui.newChar = false; ui.newCharCampaign = null; }
     if (r.name !== 'new' && r.name !== 'edit') ui.editCampaign = null;
     if (r.name !== 'campaign') ui.campQuery = '';
+    if (r.name !== 'build') ui.skipTo = null;
     if (r.name !== 'crimes') ui.crimeFilter = null;
     if (r.name !== 'map-edit') ui.mapCampaign = ui.mapCampaign && r.name === 'map-edit' ? ui.mapCampaign : null;
     ui.placing = null; ui.pendingPin = null; ui.selectedMarker = null; ui.scale = null;
@@ -20976,7 +21044,7 @@
     I.timer = setTimeout(introNext, 5200);
   }
   function introReady() {
-    if (PICK_AFTER_SIGNIN && session) { PICK_AFTER_SIGNIN = false; var rn = parseRoute().name; if (!readLocal('av-world') && (rn === 'wiki' || rn === '')) pickerOpen(); }
+    if (PICK_AFTER_SIGNIN && session) { PICK_AFTER_SIGNIN = false; var rn = parseRoute().name; if (realDM() && !readLocal('av-world') && (rn === 'wiki' || rn === '')) pickerOpen(); }
     var I = INTRO; if (!I || I.ready) return;
     if (!session) return introDone(true);
     I.ready = true; I.facts = introFacts();
@@ -20986,7 +21054,7 @@
   function introClose() {
     var I = INTRO; if (!I || I.closing) return;
     clearTimeout(I.timer); I.closing = Date.now(); I.anchor = false;
-    if (!readLocal('av-world')) pickerOpen();
+    if (!readLocal('av-world')) { if (realDM()) pickerOpen(); else if (profile) writeLocal('av-world', 'avarenth'); }
     I.el.classList.add('out');
     if (!I.raf) I.raf = requestAnimationFrame(introFrame);
     setTimeout(introDone, 900);
@@ -21076,7 +21144,7 @@
   // On the World tab the name in the corner leads back to the world picker.
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('.brand');
-    if (!b || !session || !isMember() || parseRoute().name !== 'wiki') return;
+    if (!b || !session || !realDM() || parseRoute().name !== 'wiki') return;
     e.preventDefault(); pickerOpen();
   });
 
@@ -21096,10 +21164,13 @@
     if (prev === s.user.id && booted) return;
     var twice = function (fn) { return fn().catch(function (e) { console.error(e); return new Promise(function (ok) { setTimeout(ok, 1500); }).then(fn); }); };
     booted = twice(loadProfile)
-      .then(function () { render(); if (isMember()) return twice(loadAll).then(function () { startLive(); loadSrd(); loadGear(); if (isDM()) { startLink(); loadCities().then(render); } else return twice(loadTable).then(render); }); })
+      .then(takeInvite)
+      .then(function () { render(); if (!isMember()) return loadRequests(); if (isMember()) return twice(loadAll).then(function () { startLive(); loadSrd(); loadGear(); if (isDM()) { startLink(); loadCities().then(render); } else return twice(loadTable).then(render); }); })
       .then(function () { render(); introReady(); keepScroll(); })
       .catch(function (e) { fail(e, 'Could not reach the archive. If the app sat unused for a week, the DM may need to resume it in Supabase.'); render(); introReady(); });
   }
+  var join = /^#\/join\/([A-Za-z0-9-]+)/.exec(location.hash || '');
+  if (join) { writeLocal('av-invite', join[1]); history.replaceState(null, '', location.pathname + location.search); }
   introStart();
   var invite = /^#\/codm\/([a-z0-9]+)/i.exec(location.hash || '');
   if (invite) { try { localStorage.setItem('av-codm', invite[1]); } catch (e) { } history.replaceState(null, '', location.pathname + location.search); }

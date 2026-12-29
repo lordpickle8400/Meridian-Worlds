@@ -1716,3 +1716,8 @@ body:has(.m-sheet) .sheet-fab, body:has(.m-sheet) #helper, body:has(#tp-label) .
 .at-btn.daybtn .dsky { width: 20px; height: 20px; }
 .btn.small.daybtn .dsky { width: 20px; height: 20px; }
 @media (prefers-reduced-motion: reduce) { .daybtn .dsky, .daybtn .dsun, .daybtn .dmoon { transition: none; } }
+
+/* Campaign invites */
+.camp-wait { opacity: .45; cursor: default; }
+.camp-wait small { font-size: 11px; }
+.camp-code { margin: 0; font-family: var(--ui); font-size: 26px; font-weight: 700; letter-spacing: .15em; color: var(--accent-ink); }
