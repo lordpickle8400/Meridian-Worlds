@@ -4663,11 +4663,6 @@
           return '<button type="button" class="opt" style="width:auto;min-height:40px;font-family:var(--ui);font-size:13px" data-act="member-camp" data-user="' + esc(m.id) + '" data-camp="' + esc(c.id) + '" aria-pressed="' + inIt + '">' + (inIt ? '✓ ' : '+ ') + esc(c.name) + '</button>';
         }).join('') + '</div>';
       }
-      // Deleting is for good, so it takes a second tap. Their characters move to the DM.
-      if (!you && m.role !== 'dm') {
-        var armed = ui.pendingDelete === 'acct' + m.id;
-        campRow += '<div class="pill-row" style="padding:0 0 10px;justify-content:flex-end"><button type="button" class="btn small danger" data-act="delete-account" data-id="' + esc(m.id) + '">' + (armed ? 'Tap again: deletes this account for good' : 'Delete account') + '</button></div>';
-      }
       return '<div class="tbl-row" style="border-bottom:' + (campRow ? '0' : '1px solid var(--soft)') + '"><div class="main"><b>' + esc(m.display_name || 'Unnamed') + (you ? ' (you)' : '') + '</b>' + (m.created_at && !isNaN(new Date(m.created_at)) ? '<span>Joined ' + esc(new Date(m.created_at).toLocaleDateString()) + '</span>' : '') + '</div>' + tag + btn + '</div>' + (campRow ? campRow + '<div style="border-bottom:1px solid var(--soft)"></div>' : '');
     };
     var html = '<div class="page narrow"><div><p class="eyebrow">Your table</p><h1 class="page-title">Players</h1>' + helpNote('members', 'Send a new player the invite link from the campaign’s page. They make an account, ask to join, and you approve them here. Someone who already has an account taps + and enters the campaign code.') + '</div>';
@@ -18216,18 +18211,6 @@
           var seat = el.getAttribute('data-role') === 'player' && camp0 && !memberships.some(function (x) { return x.campaign_id === camp0.id && x.user_id === who; })
             ? sb.from('campaign_members').insert({ campaign_id: camp0.id, user_id: who }).then(function () { return loadMembers(); }) : Promise.resolve();
           seat.then(function () { return Promise.all([loadMembers(), loadWiki()]); }).then(function () { toast(el.getAttribute('data-role') === 'player' ? 'Approved and seated in ' + (camp0 ? camp0.name : 'the campaign') : 'Access removed'); renderMembers(); });
-        });
-        break;
-      case 'delete-account':
-        var gone = el.getAttribute('data-id');
-        if (ui.pendingDelete !== 'acct' + gone) { ui.pendingDelete = 'acct' + gone; renderMembers(); break; }
-        ui.pendingDelete = null; el.disabled = true;
-        sb.rpc('delete_account', { target: gone }).then(function (r) {
-          if (r.error) { el.disabled = false; return fail(r.error, 'Could not delete that account.'); }
-          loaded.members = false; loaded.chars = false;
-          Promise.all([loadMembers(), loadRequests(), loadWiki()]).then(function () {
-            toast(r.data ? 'Account deleted. ' + r.data + (r.data === 1 ? ' character' : ' characters') + ' moved to you.' : 'Account deleted'); render();
-          });
         });
         break;
       case 'join-ok': case 'join-no':
