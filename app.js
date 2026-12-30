@@ -20965,7 +20965,7 @@
     el.innerHTML = '<div class="intro-top"><p class="intro-eyebrow">Welcome to</p><h1>Meridian<span class="wd">Worlds</span></h1><p class="intro-tag">Every legend needs a world</p></div>' +
       '<canvas id="intro-cv" aria-hidden="true"></canvas>' +
       '<svg class="intro-line" aria-hidden="true"><defs><radialGradient id="intro-rg"><stop offset="0" stop-color="#6eaaff" stop-opacity="0"/><stop offset="90%" stop-color="#6eaaff" stop-opacity="0"/><stop offset="92%" stop-color="#6eaaff" stop-opacity=".35"/><stop offset="100%" stop-color="#6eaaff" stop-opacity="0"/></radialGradient></defs><circle id="intro-glow" fill="url(#intro-rg)" cx="0" cy="0" r="0"/><circle id="intro-rim" fill="none" stroke="rgba(140,190,255,.45)" stroke-width="1.5" cx="0" cy="0" r="0"/><line id="intro-ln" x1="0" y1="0" x2="0" y2="0"/><circle id="intro-ring" r="9" cx="0" cy="0"/><circle id="intro-dot" r="4" cx="0" cy="0"/></svg>' +
-      '<div class="intro-bot"><p class="intro-fact" id="intro-fact" aria-live="polite">Gathering the archive…</p><p class="intro-go" id="intro-go" role="button" tabindex="0" hidden>Tap anywhere to continue</p></div>';
+      '<div class="intro-bot"><p class="intro-fact" id="intro-fact" aria-live="polite">Gathering the archive…</p><p class="intro-wait" id="intro-wait">Loading the archive…</p><p class="intro-go" id="intro-go" role="button" tabindex="0" hidden>Tap anywhere to continue</p></div>';
     document.body.appendChild(el);
     addStars(el);
     var cv = el.querySelector('#intro-cv'), d = Math.round(Math.min(innerWidth * 0.94, innerHeight * (innerHeight < 500 ? 0.34 : 0.5))), S = Math.min(520, Math.round(d * Math.min(window.devicePixelRatio || 1, 1.5)));
@@ -20975,6 +20975,8 @@
     el.addEventListener('click', function () { if (INTRO && INTRO.ready) introClose(); });
     el.tabIndex = -1; frontInert(true); el.focus();
     el.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && INTRO && INTRO.ready) { e.preventDefault(); introClose(); } });
+    // Facts start right away, so there is something to read while the archive loads.
+    loadWorld().then(function () { if (INTRO && !INTRO.facts.length) { INTRO.facts = introFacts(); introNext(); } });
     globeTexture().then(function () { if (INTRO && !INTRO.raf) INTRO.raf = requestAnimationFrame(introFrame); }).catch(function () {});
   }
   function globeTexture() {
@@ -21047,9 +21049,12 @@
     if (PICK_AFTER_SIGNIN && session) { PICK_AFTER_SIGNIN = false; var rn = parseRoute().name; if (realDM() && !readLocal('av-world') && (rn === 'wiki' || rn === '')) pickerOpen(); }
     var I = INTRO; if (!I || I.ready) return;
     if (!session) return introDone(true);
-    I.ready = true; I.facts = introFacts();
+    I.ready = true;
+    var wait = document.getElementById('intro-wait'); if (wait) wait.remove();
     var go = document.getElementById('intro-go'); if (go) go.hidden = false;
-    introNext();
+    if (!I.facts.length) { I.facts = introFacts(); introNext(); return; }
+    var n = 0; try { n = visibleArticles().length; } catch (e) {}
+    if (n) I.facts.splice(I.fi % I.facts.length, 0, { t: n + ' pages are written in the archive so far.' });
   }
   function introClose() {
     var I = INTRO; if (!I || I.closing) return;
