@@ -18259,15 +18259,7 @@
       case 'helper-toggle': setHelperPref(helperPref() === 'on' ? 'off' : 'on'); renderAccount(); break;
       case 'open-camp':
         var ocamp = campaignById(el.getAttribute('data-id'));
-        if (!ocamp) break;
-        writeLocal('avarenth-camp', ocamp.id); AT.key = 'isles'; AT.sel = null;
-        if (isDM()) { go('#/campaign/' + encodeURIComponent(ocamp.slug)); break; }
-        if (!realDM() && loaded.chars && !readLocal('av-offered-' + uid() + ocamp.id) && !characters.some(function (c) { return c.owner_id === uid() && c.campaign_id === ocamp.id; })) {
-          writeLocal('av-offered-' + uid() + ocamp.id, '1');
-          ui.build = newBuild(); ui.build.campaign = ocamp.id; ui.build.level = Math.max(1, num(ocamp.start_level, 1)); ui.skipTo = ocamp;
-          go('#/build'); break;
-        }
-        go('#/campaign/' + encodeURIComponent(ocamp.slug));
+        if (ocamp) enterCampaign(ocamp);
         break;
       case 'blueprint-on': ui.blueprint = parseRoute().arg; ui.sheetTab = 'Features'; render(); break;
       case 'blueprint-off': ui.blueprint = null; render(); break;
@@ -20959,6 +20951,24 @@
     try { if (sessionStorage.getItem('av-intro') && readLocal('av-world')) return false; } catch (e) {}
     return true;
   }
+  // Steps into a campaign. A player's first time in one offers the character builder.
+  function enterCampaign(camp) {
+    writeLocal('avarenth-camp', camp.id); AT.key = 'isles'; AT.sel = null;
+    if (!isDM() && !realDM() && loaded.chars && !readLocal('av-offered-' + uid() + camp.id) && !characters.some(function (c) { return c.owner_id === uid() && c.campaign_id === camp.id; })) {
+      writeLocal('av-offered-' + uid() + camp.id, '1');
+      ui.build = newBuild(); ui.build.campaign = camp.id; ui.build.level = Math.max(1, num(camp.start_level, 1)); ui.skipTo = camp;
+      go('#/build'); return;
+    }
+    go('#/campaign/' + encodeURIComponent(camp.slug));
+  }
+  // Players have no world to pick: past the front screen they go straight to their campaign.
+  function playerEnter() {
+    if (realDM() || !isMember()) return;
+    (loaded.chars ? Promise.resolve() : loadCharacters()).then(function () {
+      var rn = parseRoute().name, camp = activeCamp();
+      if (camp && (rn === 'wiki' || rn === '')) enterCampaign(camp);
+    }).catch(function (e) { fail(e); });
+  }
   function introStart() {
     if (INTRO || !introWanted()) return;
     var el = document.createElement('div'); el.id = 'intro'; el.className = 'intro';
@@ -21046,10 +21056,11 @@
     I.timer = setTimeout(introNext, 5200);
   }
   function introReady() {
-    if (PICK_AFTER_SIGNIN && session) { PICK_AFTER_SIGNIN = false; var rn = parseRoute().name; if (realDM() && !readLocal('av-world') && (rn === 'wiki' || rn === '')) pickerOpen(); }
+    if (PICK_AFTER_SIGNIN && session) { PICK_AFTER_SIGNIN = false; var rn = parseRoute().name; if (realDM() && !readLocal('av-world') && (rn === 'wiki' || rn === '')) pickerOpen(); else playerEnter(); }
     var I = INTRO; if (!I || I.ready) return;
     if (!session) return introDone(true);
     I.ready = true;
+    if (!realDM()) I.facts = I.facts.filter(function (x) { return x.t !== 'Pick a campaign to step in.'; });
     var wait = document.getElementById('intro-wait'); if (wait) wait.remove();
     var go = document.getElementById('intro-go'); if (go) go.hidden = false;
     if (!I.facts.length) { I.facts = introFacts(); introNext(); return; }
@@ -21060,6 +21071,7 @@
     var I = INTRO; if (!I || I.closing) return;
     clearTimeout(I.timer); I.closing = Date.now(); I.anchor = false;
     if (!readLocal('av-world')) { if (realDM()) pickerOpen(); else if (profile) writeLocal('av-world', 'avarenth'); }
+    playerEnter();
     I.el.classList.add('out');
     if (!I.raf) I.raf = requestAnimationFrame(introFrame);
     setTimeout(introDone, 900);
