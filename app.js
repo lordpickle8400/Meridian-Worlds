@@ -3591,7 +3591,7 @@
     var r = parseRoute();
     backbarSync(r);
     document.body.classList.toggle('atlas-mode', r.name === 'map' || r.name === '');
-    var brand = document.querySelector('.brand'); if (brand) { brand.setAttribute('href', '#/wiki'); brand.textContent = r.name === 'wiki' && session && realDM() ? '\u2039 MERIDIAN' : 'MERIDIAN'; }
+    var brand = document.querySelector('.brand'); if (brand) { brand.setAttribute('href', '#/wiki'); brand.textContent = r.name === 'wiki' && session ? '\u2039 MERIDIAN' : 'MERIDIAN'; }
     if (session && isMember() && headerLevel(r) === 'world') { worldChrome(r); return; }
     if (session && isMember() && !isDM()) {
       $barRight.innerHTML = barClockHtml() + roleBtnHtml() + '<a class="icon-btn" href="#/account" aria-label="Account">' + USER_ICON + '</a>';
@@ -20961,14 +20961,6 @@
     }
     go('#/campaign/' + encodeURIComponent(camp.slug));
   }
-  // Players have no world to pick: past the front screen they go straight to their campaign.
-  function playerEnter() {
-    if (realDM() || !isMember()) return;
-    (loaded.chars ? Promise.resolve() : loadCharacters()).then(function () {
-      var rn = parseRoute().name, camp = activeCamp();
-      if (camp && (rn === 'wiki' || rn === '')) enterCampaign(camp);
-    }).catch(function (e) { fail(e); });
-  }
   function introStart() {
     if (INTRO || !introWanted()) return;
     var el = document.createElement('div'); el.id = 'intro'; el.className = 'intro';
@@ -21056,11 +21048,10 @@
     I.timer = setTimeout(introNext, 5200);
   }
   function introReady() {
-    if (PICK_AFTER_SIGNIN && session) { PICK_AFTER_SIGNIN = false; var rn = parseRoute().name; if (realDM() && !readLocal('av-world') && (rn === 'wiki' || rn === '')) pickerOpen(); else playerEnter(); }
+    if (PICK_AFTER_SIGNIN && session) { PICK_AFTER_SIGNIN = false; var rn = parseRoute().name; if (profile && (rn === 'wiki' || rn === '')) pickerOpen(); }
     var I = INTRO; if (!I || I.ready) return;
     if (!session) return introDone(true);
     I.ready = true;
-    if (!realDM()) I.facts = I.facts.filter(function (x) { return x.t !== 'Pick a campaign to step in.'; });
     var wait = document.getElementById('intro-wait'); if (wait) wait.remove();
     var go = document.getElementById('intro-go'); if (go) go.hidden = false;
     if (!I.facts.length) { I.facts = introFacts(); introNext(); return; }
@@ -21070,8 +21061,7 @@
   function introClose() {
     var I = INTRO; if (!I || I.closing) return;
     clearTimeout(I.timer); I.closing = Date.now(); I.anchor = false;
-    if (!readLocal('av-world')) { if (realDM()) pickerOpen(); else if (profile) writeLocal('av-world', 'avarenth'); }
-    playerEnter();
+    if (profile) pickerOpen();
     I.el.classList.add('out');
     if (!I.raf) I.raf = requestAnimationFrame(introFrame);
     setTimeout(introDone, 900);
@@ -21114,7 +21104,7 @@
     el.innerHTML = '<p class="pk-brand">Meridian Worlds</p><div class="pk-car">' +
       '<section class="pk-world" data-i="0"><h2>Avarenth</h2><p>The Canon World</p><canvas class="pk-globe" aria-hidden="true"></canvas><button type="button" class="btn primary" data-pk="open">Open Avarenth</button></section>' +
       '<section class="pk-world" data-i="1"><h2>Create New</h2><p>Your Own Personal World</p><div class="pk-globe pk-blank" aria-hidden="true"></div><button type="button" class="btn" disabled>Coming soon</button></section></div>' +
-      '<div class="pk-nav"><button type="button" class="btn quiet" data-pk="prev" aria-label="Previous world">&#8249;</button><button type="button" class="btn quiet" data-pk="next" aria-label="Next world">&#8250;</button></div>';
+      '<div class="pk-nav"><button type="button" class="btn quiet" data-pk="prev" aria-label="Previous world">&#8249;</button><button type="button" class="btn quiet" disabled>Browse · soon</button><button type="button" class="btn quiet" data-pk="next" aria-label="Next world">&#8250;</button></div>';
     document.body.appendChild(el);
     addStars(el);
     frontInert(true);
@@ -21161,7 +21151,7 @@
   // On the World tab the name in the corner leads back to the world picker.
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('.brand');
-    if (!b || !session || !realDM() || parseRoute().name !== 'wiki') return;
+    if (!b || !session || parseRoute().name !== 'wiki') return;
     e.preventDefault(); pickerOpen();
   });
 

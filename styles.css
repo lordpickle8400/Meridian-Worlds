@@ -1571,7 +1571,7 @@ details.acc .field { margin: 8px 0; }
 .pk-world p { margin: 0; opacity: .75; font-style: italic; }
 .intro .pk-globe { width: 280px; height: 280px; max-width: 74vw; max-height: 74vw; border-radius: 50%; box-shadow: 0 0 28px #6eaaff55; margin: 8px 0 14px; transition: transform .8s cubic-bezier(.5,0,.9,.5); }
 .pk-blank { background: radial-gradient(circle at 40% 35%, #2b5f8f, #123456 55%, #081a2c); }
-.pk-nav { display: flex; gap: 40px; }
+.pk-nav { display: flex; gap: 18px; }
 .picker.enter .pk-world:not(.side) .pk-globe { transform: scale(3.2); }
 .brand { white-space: nowrap; }
 .intro .pk-globe { width: min(280px, 74vw, calc(100vh - 340px)); height: min(280px, 74vw, calc(100vh - 340px)); flex: none; }
