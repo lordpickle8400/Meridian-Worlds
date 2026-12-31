@@ -19052,7 +19052,7 @@
   var KINGDOMS = ['doresmere', 'calder', 'rassarin', 'ostrave', 'valin', 'andonia', 'the-war-lands'];
   var KINGDOM_MIDDLE = [[0.754,0.28], [0.752,0.363], [0.676,0.43], [0.807,0.383], [0.785,0.472], [0.714,0.514], [0.698,0.63]];
   // Each dressed-up kingdom gets a banner: two field colours, a trim, and an emblem.
-  var KINGDOM_ARMS = { doresmere: { field: '#d4a63a', band: '#17161a', ink: '#17161a', emblem: 'rook', kind: 'Treaty kingdom of the Isles' }, calder: { field: '#c9962e', band: '#3f5a2a', ink: '#fbe7ab', emblem: 'wheat' }, rassarin: { field: '#5b2a86', band: '#2e1248', ink: '#f2cf6b', emblem: 'ship' }, ostrave: { field: '#c8621b', band: '#6e3008', ink: '#fbe3b8', emblem: 'pass' }, valin: { field: '#1f4e8c', band: '#0f2748', ink: '#f2cf6b', emblem: 'crown', kind: 'Imperial province' } };
+  var KINGDOM_ARMS = { doresmere: { field: '#d4a63a', band: '#17161a', ink: '#17161a', emblem: 'rook', kind: 'Treaty kingdom of the Isles' }, calder: { field: '#c9962e', band: '#3f5a2a', ink: '#fbe7ab', emblem: 'wheat' }, rassarin: { field: '#5b2a86', band: '#2e1248', ink: '#f2cf6b', emblem: 'ship' }, ostrave: { field: '#c8621b', band: '#6e3008', ink: '#fbe3b8', emblem: 'pass' }, valin: { field: '#1f4e8c', band: '#0f2748', ink: '#f2cf6b', emblem: 'crown', kind: 'Imperial province' }, andonia: { field: '#2f6b3a', band: '#173a1f', ink: '#f2efe2', emblem: 'shield' } };
   function kingdomBanner(m) {
     var grain = '';
     if (m.emblem === 'wheat') {
@@ -19073,6 +19073,9 @@
     }
     if (m.emblem === 'crown') {
       grain += '<g fill="' + m.ink + '"><path d="M17 64L14 32L28 46L40 24L52 46L66 32L63 64Z"/><path d="M17 68H63V76H17Z"/><circle cx="14" cy="29" r="4"/><circle cx="40" cy="21" r="4"/><circle cx="66" cy="29" r="4"/></g>';
+    }
+    if (m.emblem === 'shield') {
+      grain += '<g fill="' + m.ink + '"><path d="M18 24H62V46Q60 66 40 79Q20 66 18 46Z"/></g><path d="M40 28L44 34V55H52V60H43V68H45V73H35V68H37V60H28V55H36V34Z" fill="' + m.field + '"/>';
     }
     if (m.emblem === 'rook') {
       grain += '<g fill="' + m.ink + '"><path d="M22 23H31V29H36V23H44V29H49V23H58V37L52 42L55 66H58V71H62V78H18V71H22V66H25L28 42L22 37Z"/></g><path d="M28 42H52M25 66H55" stroke="' + m.field + '" stroke-width="1.6"/>';
