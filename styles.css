@@ -1738,3 +1738,10 @@ body:has(.m-sheet) .sheet-fab, body:has(.m-sheet) #helper, body:has(#tp-label) .
 .kg-row b, .kg-say b { font-family: var(--ui); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--accent-ink); padding-top: 2px; }
 .kg-say { margin-top: 8px; padding: 10px 12px; border-left: 3px solid var(--accent-ink); background: rgba(232,199,122,.08); border-radius: 0 8px 8px 0; }
 .kg-say p { margin: 4px 0 0; font-style: italic; }
+
+/* The globe's layer switches, bottom left, out of the way of the round buttons. */
+.at-glayers { position: absolute; left: 14px; bottom: 22px; z-index: 5; display: flex; gap: 8px; }
+.at-glayers[hidden] { display: none; }
+.at-glayers button { font: inherit; font-size: 13px; min-height: 40px; padding: 0 16px; border-radius: 20px; border: 1px solid var(--line, #33343a); background: #1d1e24; color: var(--muted); cursor: pointer; }
+.at-glayers button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+@media (max-width: 899px) { .atlas:has(.at-panel:not([hidden])) .at-glayers { display: none; } }

@@ -19093,6 +19093,48 @@
       says.map(function (x) { return '<div class="kg-say"><b>' + esc(x.h) + '</b><p>' + inline(x.b) + '</p></div>'; }).join('') +
       (dmView() ? '<p><a class="btn small quiet" href="#/a/' + encodeURIComponent(a.slug) + '">Open the article</a></p>' : '') + '</div>';
   }
+  // The globe's two layers: water and kingdom names, and the kingdom borders. Each viewer's choice is remembered.
+  var GLOBE_LAYERS = { names: true, kingdoms: false };
+  try { var gls = JSON.parse(localStorage.getItem('avarenth-globe-layers')); if (gls) GLOBE_LAYERS = { names: gls.names !== false, kingdoms: !!gls.kingdoms }; } catch (e) {}
+  var WATER_NAMES = [['Quilted Ocean', 0.565, 0.235], ['Calvane Ocean', 0.27, 0.3], ['Rimwane Ocean', 0.5, 0.7], ['Aldrenmar Ocean', 0.1, 0.72], ['Ember Ocean', 0.91, 0.38], ['Aurelian Sea', 0.74, 0.428]];
+  var KINGDOM_NAMES = ['Doresmere', 'Calder', 'Rassarin', 'Ostrave', 'Valin', 'Andonia', 'The War Lands'];
+  var KINGDOM_TINTS = ['#e0b447', '#8fae4a', '#9b5fd0', '#e8772a', '#4a86d8', '#4fae64', '#c0493a'].map(function (h) { return [1, 3, 5].map(function (i) { return parseInt(h.substr(i, 2), 16); }); });
+  function globeName(ctx, W, R, text, u, v, size, color, italic) {
+    var q = globeProject((u - 0.5) * 2 * Math.PI, (0.5 - v) * Math.PI, R, W);
+    if (q.z < 0.3) return;
+    ctx.globalAlpha = Math.min(1, (q.z - 0.3) * 4);
+    ctx.font = (italic ? 'italic ' : '600 ') + Math.round(size) + 'px Georgia, serif';
+    ctx.lineWidth = size * 0.26; ctx.strokeStyle = 'rgba(8,12,16,.8)'; ctx.strokeText(text, q.x, q.y);
+    ctx.fillStyle = color; ctx.fillText(text, q.x, q.y);
+  }
+  function globeNames(ctx, W, R) {
+    ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    WATER_NAMES.forEach(function (n) {
+      // The inland sea is small, so its name waits until you are close enough for it to fit.
+      if (n[0] === 'Aurelian Sea' && GL.zoom < 2.6) return;
+      globeName(ctx, W, R, n[0], n[1], n[2], W * 0.029, '#cfe3e6', true);
+    });
+    if (GL.zoom >= 2.6) KINGDOM_NAMES.forEach(function (n, i) { globeName(ctx, W, R, n, KINGDOM_MIDDLE[i][0], KINGDOM_MIDDLE[i][1], W * 0.031, '#f6e2a8'); });
+    ctx.restore();
+  }
+  function syncGlobeLayers(cv, show) {
+    var el = document.getElementById('at-glayers');
+    if (!el) {
+      if (!show) return;
+      el = document.createElement('div'); el.id = 'at-glayers'; el.className = 'at-glayers';
+      el.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+      el.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-glayer]'); if (!b) return;
+        e.stopPropagation();
+        var k = b.getAttribute('data-glayer'); GLOBE_LAYERS[k] = !GLOBE_LAYERS[k];
+        writeLocal('avarenth-globe-layers', JSON.stringify(GLOBE_LAYERS));
+        b.setAttribute('aria-pressed', String(GLOBE_LAYERS[k])); GL.dirty = true;
+      });
+      el.innerHTML = [['names', 'Names'], ['kingdoms', 'Kingdoms']].map(function (l) { return '<button type="button" data-glayer="' + l[0] + '" aria-pressed="' + GLOBE_LAYERS[l[0]] + '">' + l[1] + '</button>'; }).join('');
+      cv.parentNode.appendChild(el);
+    }
+    el.hidden = !show;
+  }
   function loadKingdoms() {
     if (GL.kd || GL.kdLoading) return;
     GL.kdLoading = true;
@@ -19102,7 +19144,7 @@
       var x = c.getContext('2d'); x.drawImage(im, 0, 0);
       var d = x.getImageData(0, 0, im.width, im.height).data, ids = new Uint8Array(im.width * im.height);
       for (var i = 0; i < ids.length; i++) ids[i] = Math.round(d[i * 4] / 30);
-      GL.kd = { w: im.width, h: im.height, d: ids }; GL.kdLoading = false;
+      GL.kd = { w: im.width, h: im.height, d: ids }; GL.kdLoading = false; GL.dirty = true;
     };
     im.onerror = function () { GL.kdLoading = false; };
     im.src = 'maps/world-kingdoms.png';
@@ -19135,6 +19177,7 @@
     if (!cv || !wd) return;
     var show = isWorld() && GL.on;
     cv.hidden = !show; wd.style.visibility = show ? 'hidden' : '';
+    syncGlobeLayers(cv, show);
     if (at) at.classList.toggle('is-globe', show);
     if (!show) { cancelAnimationFrame(GL.raf); GL.raf = 0; return; }
     if (!cv._b) bindGlobe(cv);
@@ -19208,7 +19251,7 @@
     var sl = Math.sin(GL.lat0), cl = Math.cos(GL.lat0), TW = t.w, TH = t.h, td = t.d, twp = TW / (2 * Math.PI), thp = TH / Math.PI;
     var y0 = Math.max(0, (cy - R) | 0), y1 = Math.min(H, (cy + R + 1) | 0), x0 = Math.max(0, (cx - R) | 0), x1 = Math.min(W, (cx + R + 1) | 0);
     buf.fill(0);
-    var sel = cv.id === 'at-globe' ? GL.region : 0, kd = sel ? GL.kd : null, feather = Math.max(3, R * 0.022);
+    var sel = cv.id === 'at-globe' ? GL.region : 0, borders = cv.id === 'at-globe' && GLOBE_LAYERS.kingdoms, kd = sel || borders ? GL.kd : null, feather = Math.max(3, R * 0.022);
     var mip = globeMips(t), perDot = TW / (2 * Math.PI * R), cA = [0, 0, 0], cB = [0, 0, 0];
     for (var y = y0; y < y1; y++) {
       var ny = (cy - y) / R;
@@ -19230,7 +19273,12 @@
         // The tapped kingdom: a gold wash with a brighter line around it.
         if (kd) {
           var kx = xi * kd.w / TW | 0, ky = yi * kd.h / TH | 0, kp = ky * kd.w + kx;
-          if (kd.d[kp] === sel) {
+          var kid = kd.d[kp];
+          if (borders && kid && kid !== sel) {
+            var line = kd.d[kp - 2] !== kid || kd.d[kp + 2] !== kid || kd.d[kp - 2 * kd.w] !== kid || kd.d[kp + 2 * kd.w] !== kid, mm = line ? 0.95 : 0.3, tint = KINGDOM_TINTS[kid - 1];
+            buf[o] += (tint[0] - buf[o]) * mm; buf[o + 1] += (tint[1] - buf[o + 1]) * mm; buf[o + 2] += (tint[2] - buf[o + 2]) * mm;
+          }
+          if (sel && kid === sel) {
             var edge = kd.d[kp - 2] !== sel || kd.d[kp + 2] !== sel || kd.d[kp - 2 * kd.w] !== sel || kd.d[kp + 2 * kd.w] !== sel, m = edge ? 0.85 : 0.22;
             buf[o] += (240 - buf[o]) * m; buf[o + 1] += (200 - buf[o + 1]) * m; buf[o + 2] += (110 - buf[o + 2]) * m;
           }
@@ -19248,6 +19296,7 @@
       [[0, 0.42], [0.35, 0.3], [0.55, 0.16], [0.75, 0.06], [1, 0]].forEach(function (k) { gg.addColorStop(k[0], 'rgba(90,145,225,' + k[1] + ')'); });
       ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(cx, cy, R * 1.085, 0, 6.2832); ctx.fill(); ctx.restore();
     }
+    if (cv.id === 'at-globe' && GLOBE_LAYERS.names) globeNames(ctx, W, R);
     var q = globeProject((WORLD.isles[0] - 0.5) * 2 * Math.PI, (0.5 - WORLD.isles[1]) * Math.PI, R, W);
     GL.isles = q;
     if (cv.id === 'intro-cv' && INTRO && INTRO.tgt) GL.tq = globeProject((INTRO.tgt[0] - 0.5) * 2 * Math.PI, (0.5 - INTRO.tgt[1]) * Math.PI, R, W);
