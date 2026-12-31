@@ -19156,7 +19156,7 @@
     if (GL.tex && !GL.raf) GL.raf = requestAnimationFrame(globeFrame);
   }
   function sizeGlobe(cv) {
-    var s = stageSize(), d = Math.max(240, Math.min(s.w, s.h)), S = Math.min(720, Math.round(d * Math.min(window.devicePixelRatio || 1, 1.5)));
+    var s = stageSize(), d = Math.max(240, Math.min(s.w, s.h)), S = Math.min(840, Math.round(d * Math.min(window.devicePixelRatio || 1, 2)));
     cv.style.width = d + 'px'; cv.style.height = d + 'px';
     if (GL.S !== S || cv.width !== S || cv.height !== S) { GL.S = S; cv.width = S; cv.height = S; GL.out = null; GL.dirty = true; }
   }
@@ -19182,7 +19182,7 @@
     var sl = Math.sin(GL.lat0), cl = Math.cos(GL.lat0), TW = t.w, TH = t.h, td = t.d, twp = TW / (2 * Math.PI), thp = TH / Math.PI;
     var y0 = Math.max(0, (cy - R) | 0), y1 = Math.min(H, (cy + R + 1) | 0), x0 = Math.max(0, (cx - R) | 0), x1 = Math.min(W, (cx + R + 1) | 0);
     buf.fill(0);
-    var sel = cv.id === 'at-globe' ? GL.region : 0, kd = sel ? GL.kd : null;
+    var sel = cv.id === 'at-globe' ? GL.region : 0, kd = sel ? GL.kd : null, feather = Math.max(3, R * 0.022);
     for (var y = y0; y < y1; y++) {
       var ny = (cy - y) / R;
       for (var x = x0; x < x1; x++) {
@@ -19201,12 +19201,19 @@
             buf[o] += (240 - buf[o]) * m; buf[o + 1] += (200 - buf[o + 1]) * m; buf[o + 2] += (110 - buf[o + 2]) * m;
           }
         }
-        var ed = (1 - Math.sqrt(r2)) * R; buf[o + 3] = ed >= 1 ? 255 : ed * 255;
+        var hz = 1 - z; hz = hz * hz * hz * 0.6;
+        buf[o] += (70 - buf[o]) * hz; buf[o + 1] += (115 - buf[o + 1]) * hz; buf[o + 2] += (175 - buf[o + 2]) * hz;
+        var ed = (1 - Math.sqrt(r2)) * R / feather; buf[o + 3] = ed >= 1 ? 255 : ed * ed * (3 - 2 * ed) * 255;
       }
     }
     ctx.clearRect(0, 0, W, H); ctx.putImageData(GL.out, 0, 0);
-    if (cv.id !== 'intro-cv') {ctx.save(); ctx.globalCompositeOperation = 'destination-over'; var gg = ctx.createRadialGradient(cx, cy, R * 0.98, cx, cy, R * 1.08); gg.addColorStop(0, 'rgba(110,170,255,.38)'); gg.addColorStop(1, 'rgba(110,170,255,0)'); ctx.fillStyle = gg; ctx.fillRect(0, 0, W, H); ctx.restore();
-    ctx.beginPath(); ctx.arc(cx, cy, R - 0.5, 0, 6.2832); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(140,190,255,.4)'; ctx.stroke();}
+    if (cv.id !== 'intro-cv') {
+      // The air around the planet: brightest just under the edge, fading out into the sky with no line.
+      ctx.save(); ctx.globalCompositeOperation = 'destination-over';
+      var gg = ctx.createRadialGradient(cx, cy, R * 0.955, cx, cy, R * 1.085);
+      [[0, 0.42], [0.35, 0.3], [0.55, 0.16], [0.75, 0.06], [1, 0]].forEach(function (k) { gg.addColorStop(k[0], 'rgba(90,145,225,' + k[1] + ')'); });
+      ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(cx, cy, R * 1.085, 0, 6.2832); ctx.fill(); ctx.restore();
+    }
     // Small islands, then the isles.
     ctx.fillStyle = 'rgba(255,248,228,.9)'; ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = 1;
     WORLD.dots.forEach(function (d) {
@@ -21251,7 +21258,7 @@
       var cv = el.querySelector('canvas.pk-globe');
       if (!cv || !GL.tex || !el.parentNode) return;
       var keep = { lon0: GL.lon0, lat0: GL.lat0, zoom: GL.zoom };
-      cv.width = cv.height = Math.round(280 * Math.min(window.devicePixelRatio || 1, 1.5));
+      cv.width = cv.height = Math.round(280 * Math.min(window.devicePixelRatio || 1, 2.5));
       GL.zoom = 0.5 / 0.46; GL.lat0 = 0.35; GL.lon0 = (WORLD.isles[0] - 0.5) * 2 * Math.PI;
       drawGlobe(cv);
       GL.lon0 = keep.lon0; GL.lat0 = keep.lat0; GL.zoom = keep.zoom; GL.out = null; GL.dirty = true;
