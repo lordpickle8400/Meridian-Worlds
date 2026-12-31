@@ -19052,7 +19052,7 @@
   var KINGDOMS = ['doresmere', 'calder', 'rassarin', 'ostrave', 'valin', 'andonia', 'the-war-lands'];
   var KINGDOM_MIDDLE = [[0.754,0.28], [0.752,0.363], [0.676,0.43], [0.807,0.383], [0.785,0.472], [0.714,0.514], [0.698,0.63]];
   // Each dressed-up kingdom gets a banner: two field colours, a trim, and an emblem.
-  var KINGDOM_ARMS = { calder: { field: '#c9962e', band: '#3f5a2a', ink: '#fbe7ab', emblem: 'wheat' }, rassarin: { field: '#5b2a86', band: '#2e1248', ink: '#f2cf6b', emblem: 'ship' } };
+  var KINGDOM_ARMS = { doresmere: { field: '#d4a63a', band: '#17161a', ink: '#17161a', emblem: 'rook', kind: 'Treaty kingdom of the Isles' }, calder: { field: '#c9962e', band: '#3f5a2a', ink: '#fbe7ab', emblem: 'wheat' }, rassarin: { field: '#5b2a86', band: '#2e1248', ink: '#f2cf6b', emblem: 'ship' } };
   function kingdomBanner(m) {
     var grain = '';
     if (m.emblem === 'wheat') {
@@ -19068,15 +19068,20 @@
       grain += '<g fill="' + m.ink + '"><path d="M14 58h52q-4 15-17 16H30q-12-2-16-16z"/><rect x="38.8" y="17" width="2.6" height="41"/><path d="M36 21q-21 13-20 33h20z"/><path d="M44 25q18 11 19 29H44z"/><path d="M41.4 16l13 3.5-13 4z"/></g>' +
         '<path d="M15 78q6-4 12 0t13 0t13 0t12 0" fill="none" stroke="' + m.ink + '" stroke-width="2.4"/>';
     }
+    if (m.emblem === 'rook') {
+      grain += '<g fill="' + m.ink + '"><path d="M22 23H31V29H36V23H44V29H49V23H58V37L52 42L55 66H58V71H62V78H18V71H22V66H25L28 42L22 37Z"/></g><path d="M28 42H52M25 66H55" stroke="' + m.field + '" stroke-width="1.6"/>';
+    }
     return '<svg class="kg-banner" viewBox="0 0 80 112" aria-hidden="true"><path d="M4 6h72v82L40 108 4 88z" fill="' + m.field + '" stroke="#e8c77a" stroke-width="2.5"/>' +
       '<path d="M5.5 80h69v7L40 106 5.5 87z" fill="' + m.band + '"/>' + grain + '<rect x="0" y="2" width="80" height="6" rx="3" fill="#8a6a34"/></svg>';
   }
   function kingdomCard(a) {
     var f = a.fields || {}, rows = ['Known for', 'The people', 'To the world'].filter(function (k) { return f[k]; });
-    return '<div class="kg"><div class="kg-head">' + kingdomBanner(KINGDOM_ARMS[a.slug]) + '<div><p class="kg-kind">Kingdom of the Empire</p><h2 class="kg-name">' + esc(a.title) + '</h2>' + (f.Words ? '<p class="kg-words">\u201c' + esc(f.Words) + '\u201d</p>' : '') + '</div></div>' +
+    // A full article (Doresmere) keeps its own sections; its card carries the saying as a field.
+    var says = f['They say'] ? [{ h: 'They say', b: f['They say'] }] : a.sections || [];
+    return '<div class="kg"><div class="kg-head">' + kingdomBanner(KINGDOM_ARMS[a.slug]) + '<div><p class="kg-kind">' + esc(KINGDOM_ARMS[a.slug].kind || 'Kingdom of the Empire') + '</p><h2 class="kg-name">' + esc(a.title) + '</h2>' + (f.Words ? '<p class="kg-words">\u201c' + esc(f.Words) + '\u201d</p>' : '') + '</div></div>' +
       (a.summary ? '<p class="kg-lead">' + inline(a.summary) + '</p>' : '') +
       rows.map(function (k) { return '<div class="kg-row"><b>' + esc(k) + '</b><span>' + inline(String(f[k])) + '</span></div>'; }).join('') +
-      (a.sections || []).map(function (x) { return '<div class="kg-say"><b>' + esc(x.h) + '</b><p>' + inline(x.b) + '</p></div>'; }).join('') +
+      says.map(function (x) { return '<div class="kg-say"><b>' + esc(x.h) + '</b><p>' + inline(x.b) + '</p></div>'; }).join('') +
       (dmView() ? '<p><a class="btn small quiet" href="#/a/' + encodeURIComponent(a.slug) + '">Open the article</a></p>' : '') + '</div>';
   }
   function loadKingdoms() {
