@@ -19052,7 +19052,7 @@
   var KINGDOMS = ['doresmere', 'calder', 'rassarin', 'ostrave', 'valin', 'andonia', 'the-war-lands'];
   var KINGDOM_MIDDLE = [[0.754,0.28], [0.752,0.363], [0.676,0.43], [0.807,0.383], [0.785,0.472], [0.714,0.514], [0.698,0.63]];
   // Each dressed-up kingdom gets a banner: two field colours, a trim, and an emblem.
-  var KINGDOM_ARMS = { calder: { field: '#c9962e', band: '#3f5a2a', ink: '#fbe7ab', emblem: 'wheat' } };
+  var KINGDOM_ARMS = { calder: { field: '#c9962e', band: '#3f5a2a', ink: '#fbe7ab', emblem: 'wheat' }, rassarin: { field: '#5b2a86', band: '#2e1248', ink: '#f2cf6b', emblem: 'ship' } };
   function kingdomBanner(m) {
     var grain = '';
     if (m.emblem === 'wheat') {
@@ -19063,6 +19063,10 @@
         grain += '<g transform="translate(40 74) rotate(' + turn + ')" fill="' + m.ink + '">' + ear + '</g>';
       });
       grain += '<path d="M31 70q9 5 18 0v7q-9 5-18 0z" fill="' + m.ink + '"/>';
+    }
+    if (m.emblem === 'ship') {
+      grain += '<g fill="' + m.ink + '"><path d="M14 58h52q-4 15-17 16H30q-12-2-16-16z"/><rect x="38.8" y="17" width="2.6" height="41"/><path d="M36 21q-21 13-20 33h20z"/><path d="M44 25q18 11 19 29H44z"/><path d="M41.4 16l13 3.5-13 4z"/></g>' +
+        '<path d="M15 78q6-4 12 0t13 0t13 0t12 0" fill="none" stroke="' + m.ink + '" stroke-width="2.4"/>';
     }
     return '<svg class="kg-banner" viewBox="0 0 80 112" aria-hidden="true"><path d="M4 6h72v82L40 108 4 88z" fill="' + m.field + '" stroke="#e8c77a" stroke-width="2.5"/>' +
       '<path d="M5.5 80h69v7L40 106 5.5 87z" fill="' + m.band + '"/>' + grain + '<rect x="0" y="2" width="80" height="6" rx="3" fill="#8a6a34"/></svg>';
