@@ -3000,6 +3000,24 @@
         "Half-Orc"
       ]
     },
+    "Velori": {
+      "book": "Avarenth",
+      "abilities": "Intelligence, Wisdom, Charisma",
+      "feat": "Skilled",
+      "skills": "Insight and Persuasion",
+      "skillList": [
+        "Insight",
+        "Persuasion"
+      ],
+      "tool": "Calligrapher’s Supplies",
+      "equipment": "Choose A or B: (A) Calligrapher’s Supplies, Parchment (10 sheets), Traveler’s Clothes, 37 GP; or (B) 50 GP",
+      "about": "Your bone came in slowly, smooth and blunt, curling around your head in an open wreath. It is no crown and there is nothing on it to fight with. You grew up learning to listen first, and people who expect the worst of dragonborn are often not sure what to do with you.",
+      "feature": "Open Wreath: once per meeting, even a hostile speaker will hear you out before weapons come up, so long as neither you nor your companions have attacked them.",
+      "own": true,
+      "species": [
+        "Dragonborn"
+      ]
+    },
     "Skalreth": {
       "book": "Avarenth",
       "abilities": "Strength, Constitution, Wisdom",
