@@ -19037,6 +19037,44 @@
 
   /* ---------- The globe: the same world map wrapped on a sphere ---------- */
   var GL = { on: true, lon0: 1.589, lat0: 0.684, zoom: 1, vLon: 0, drag: false, dirty: true, tex: null, texLoading: false, out: null, raf: 0, S: 0 };
+  // The kingdoms of Aurelia: an image the size of the world map, one shade of grey per area.
+  var KINGDOMS = ['doresmere', 'calder', 'rassarin', 'ostrave', 'valin', 'andonia', 'the-war-lands'];
+  var KINGDOM_MIDDLE = [[0.754,0.28], [0.752,0.363], [0.676,0.43], [0.807,0.383], [0.785,0.472], [0.714,0.514], [0.698,0.63]];
+  function loadKingdoms() {
+    if (GL.kd || GL.kdLoading) return;
+    GL.kdLoading = true;
+    var im = new Image();
+    im.onload = function () {
+      var c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+      var x = c.getContext('2d'); x.drawImage(im, 0, 0);
+      var d = x.getImageData(0, 0, im.width, im.height).data, ids = new Uint8Array(im.width * im.height);
+      for (var i = 0; i < ids.length; i++) ids[i] = Math.round(d[i * 4] / 30);
+      GL.kd = { w: im.width, h: im.height, d: ids }; GL.kdLoading = false;
+    };
+    im.onerror = function () { GL.kdLoading = false; };
+    im.src = 'maps/world-kingdoms.png';
+  }
+  // Which kingdom is under a point on the globe (0 = none).
+  function kingdomAt(p, cv) {
+    if (!GL.kd) return 0;
+    var R = Math.min(cv.width, cv.height) * 0.46 * GL.zoom, nx = (p.x - cv.width / 2) / R, ny = (cv.height / 2 - p.y) / R, r2 = nx * nx + ny * ny;
+    if (r2 > 1) return 0;
+    var z = Math.sqrt(1 - r2), sl = Math.sin(GL.lat0), cl = Math.cos(GL.lat0);
+    var lat = Math.asin(Math.max(-1, Math.min(1, ny * cl + z * sl))), lon = GL.lon0 + Math.atan2(nx, z * cl - ny * sl);
+    var k = GL.kd, x = (((lon / (2 * Math.PI) + 0.5) % 1) + 1) % 1 * k.w | 0, y = Math.max(0, Math.min(k.h - 1, (0.5 - lat / Math.PI) * k.h | 0));
+    return k.d[y * k.w + x];
+  }
+  function openKingdom(n) {
+    var slug = KINGDOMS[n - 1];
+    if (n === 1 && !articleBySlug(slug)) slug = PACK.SLUGS.world;
+    if (!articleBySlug(slug)) return;
+    openSel({ t: 'article', slug: slug });
+    GL.region = n; GL.dirty = true;
+    var at = KINGDOM_MIDDLE[n - 1], narrow = window.innerWidth < 900;
+    GL.vLon = 0; GL.lon0 = (at[0] - 0.5) * 2 * Math.PI;
+    // On a phone the sheet covers the lower half, so aim a little south of the kingdom to lift it up.
+    GL.lat0 = Math.max(-1.45, Math.min(1.45, (0.5 - at[1]) * Math.PI - (narrow ? Math.asin(Math.min(0.9, 0.24 / (0.46 * GL.zoom))) : 0)));
+  }
   function globeShown() { return isWorld() && GL.on && !!document.getElementById('at-globe'); }
   function setGlobe(on) { GL.on = !!on; writeLocal('avarenth-globe', on ? '1' : '0'); syncGlobe(); }
   function syncGlobe() {
@@ -19047,6 +19085,7 @@
     if (at) at.classList.toggle('is-globe', show);
     if (!show) { cancelAnimationFrame(GL.raf); GL.raf = 0; return; }
     if (!cv._b) bindGlobe(cv);
+    loadKingdoms();
     sizeGlobe(cv);
     if (!GL.tex && !GL.texLoading) {
       GL.texLoading = true;
@@ -19066,12 +19105,13 @@
   function sizeGlobe(cv) {
     var s = stageSize(), d = Math.max(240, Math.min(s.w, s.h)), S = Math.min(720, Math.round(d * Math.min(window.devicePixelRatio || 1, 1.5)));
     cv.style.width = d + 'px'; cv.style.height = d + 'px';
-    if (GL.S !== S) { GL.S = S; cv.width = S; cv.height = S; GL.out = null; }
+    if (GL.S !== S || cv.width !== S || cv.height !== S) { GL.S = S; cv.width = S; cv.height = S; GL.out = null; GL.dirty = true; }
   }
   function globeFrame() {
     GL.raf = 0;
     var cv = document.getElementById('at-globe');
     if (!cv || !globeShown() || !GL.tex) return;
+    if (GL.region && !AT.sel) { GL.region = 0; GL.dirty = true; }
     if (!GL.drag && Math.abs(GL.vLon) > 0.0004) { GL.lon0 += GL.vLon; GL.vLon *= 0.94; GL.dirty = true; }
     if (GL.dirty) { GL.dirty = false; drawGlobe(cv); globeHint(); }
     GL.raf = requestAnimationFrame(globeFrame);
@@ -19089,6 +19129,7 @@
     var sl = Math.sin(GL.lat0), cl = Math.cos(GL.lat0), TW = t.w, TH = t.h, td = t.d, twp = TW / (2 * Math.PI), thp = TH / Math.PI;
     var y0 = Math.max(0, (cy - R) | 0), y1 = Math.min(H, (cy + R + 1) | 0), x0 = Math.max(0, (cx - R) | 0), x1 = Math.min(W, (cx + R + 1) | 0);
     buf.fill(0);
+    var sel = cv.id === 'at-globe' ? GL.region : 0, kd = sel ? GL.kd : null;
     for (var y = y0; y < y1; y++) {
       var ny = (cy - y) / R;
       for (var x = x0; x < x1; x++) {
@@ -19098,7 +19139,16 @@
         var lat = Math.asin(yp < -1 ? -1 : yp > 1 ? 1 : yp), lon = GL.lon0 + Math.atan2(nx, zp);
         var u = lon * twp + TW / 2, v = (Math.PI / 2 - lat) * thp;
         var xi = ((u % TW) + TW) % TW | 0, yi = v < 0 ? 0 : v >= TH ? TH - 1 : v | 0, i = (yi * TW + xi) * 4, sh = 0.62 + 0.38 * z, o = (y * W + x) * 4;
-        buf[o] = td[i] * sh; buf[o + 1] = td[i + 1] * sh; buf[o + 2] = td[i + 2] * sh; var ed = (1 - Math.sqrt(r2)) * R; buf[o + 3] = ed >= 1 ? 255 : ed * 255;
+        buf[o] = td[i] * sh; buf[o + 1] = td[i + 1] * sh; buf[o + 2] = td[i + 2] * sh;
+        // The tapped kingdom: a gold wash with a brighter line around it.
+        if (kd) {
+          var kx = xi * kd.w / TW | 0, ky = yi * kd.h / TH | 0, kp = ky * kd.w + kx;
+          if (kd.d[kp] === sel) {
+            var edge = kd.d[kp - 2] !== sel || kd.d[kp + 2] !== sel || kd.d[kp - 2 * kd.w] !== sel || kd.d[kp + 2 * kd.w] !== sel, m = edge ? 0.85 : 0.22;
+            buf[o] += (240 - buf[o]) * m; buf[o + 1] += (200 - buf[o + 1]) * m; buf[o + 2] += (110 - buf[o + 2]) * m;
+          }
+        }
+        var ed = (1 - Math.sqrt(r2)) * R; buf[o + 3] = ed >= 1 ? 255 : ed * 255;
       }
     }
     ctx.clearRect(0, 0, W, H); ctx.putImageData(GL.out, 0, 0);
@@ -19132,8 +19182,13 @@
       var r = globeProject((d[0] - 0.5) * 2 * Math.PI, (0.5 - d[1]) * Math.PI, R, W);
       if (r.z > 0.08) { var dd = Math.hypot(p.x - r.x, p.y - r.y); if (dd < bd) { bd = dd; best = { t: 'dot', i: i }; } }
     });
-    if (!best) { if (AT.sel) closePanel(); return; }
-    if (best.t === 'isles') return openSel({ t: 'article', slug: PACK.SLUGS.world });
+    if (!best) {
+      var n = kingdomAt(p, cv);
+      if (n) return openKingdom(n);
+      if (AT.sel) closePanel(); return;
+    }
+    GL.region = 0; GL.dirty = true;
+    if (best.t === 'isles') { openKingdom(1); return; }
     openSel({ t: 'article', slug: PACK.SLUGS.smallIslands });
   }
   function globeHint() {
