@@ -2906,6 +2906,21 @@
       "feature": "Arena Name: Wherever fights are held, the ring master will pay you to fight or train, and the crowd will sometimes forgive a brawl.",
       "own": true
     },
+    "Andonian Knight": {
+      "book": "Avarenth",
+      "abilities": "Strength, Constitution, Charisma",
+      "feat": "Savage Attacker",
+      "skills": "Athletics and History",
+      "skillList": [
+        "Athletics",
+        "History"
+      ],
+      "tool": "Leatherworker’s Tools",
+      "equipment": "Choose A or B: (A) Longsword, Shield, Letter of Knighthood, Traveler’s Clothes, 15 GP; or (B) 50 GP",
+      "about": "You earned your spurs in Andonia, between the Aurelian Sea and the War Lands, where knights are raised to stand between the fighting and everyone asleep behind them. You ride, you mend your own tack and you know the name you carry goes into a room before you do. Hire three swords, they say, or one Andonian.",
+      "feature": "Stand Behind Me: once per Long Rest, when a fight starts, you and allies within 10 feet cannot be frightened for 1 minute. Lords and garrisons know the Andonian name and will give you a hearing. The catch: when someone calls for help in Andonia’s name, you are expected to answer, and word gets around if you do not.",
+      "own": true
+    },
     "Knight": {
       "book": "Avarenth",
       "abilities": "Strength, Wisdom, Charisma",
