@@ -19175,6 +19175,32 @@
     var ny = y3 * cl - z3 * sl, z = z3 * cl + y3 * sl;
     return { x: S / 2 + x3 * R, y: S / 2 - ny * R, z: z };
   }
+  // Smaller, pre-averaged copies of the world picture. Near the rim many map dots land on one screen dot,
+  // and picking just one of them makes the edge crawl and break into blocks as the globe turns.
+  function globeMips(t) {
+    if (t.mip) return t.mip;
+    var list = [t];
+    for (var n = 0; n < 3; n++) {
+      var a = list[n], w = a.w >> 1, h = a.h >> 1, d = new Uint8ClampedArray(w * h * 4);
+      for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+        var o = (y * w + x) * 4, p = (2 * y * a.w + 2 * x) * 4, q = p + a.w * 4;
+        for (var c = 0; c < 4; c++) d[o + c] = (a.d[p + c] + a.d[p + 4 + c] + a.d[q + c] + a.d[q + 4 + c] + 2) >> 2;
+      }
+      list.push({ w: w, h: h, d: d });
+    }
+    return (t.mip = list);
+  }
+  // A smooth (four-dot) reading of one copy; u and v are in full-size map dots, so level L divides them down.
+  function globeSample(m, L, u, v, out) {
+    var a = m[L], w = a.w, h = a.h, d = a.d, k = 1 / (1 << L), x = u * k - 0.5, y = v * k - 0.5;
+    var x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0;
+    var xa = ((x0 % w) + w) % w, xb = (xa + 1) % w, ya = y0 < 0 ? 0 : y0 >= h ? h - 1 : y0, yb = y0 + 1 < 0 ? 0 : y0 + 1 >= h ? h - 1 : y0 + 1;
+    var i = (ya * w + xa) * 4, j = (ya * w + xb) * 4, p = (yb * w + xa) * 4, q = (yb * w + xb) * 4;
+    var wa = (1 - fx) * (1 - fy), wb = fx * (1 - fy), wc = (1 - fx) * fy, wd = fx * fy;
+    out[0] = d[i] * wa + d[j] * wb + d[p] * wc + d[q] * wd;
+    out[1] = d[i + 1] * wa + d[j + 1] * wb + d[p + 1] * wc + d[q + 1] * wd;
+    out[2] = d[i + 2] * wa + d[j + 2] * wb + d[p + 2] * wc + d[q + 2] * wd;
+  }
   function drawGlobe(cv) {
     var ctx = cv.getContext('2d'), W = cv.width, H = cv.height, t = GL.tex;
     if (!GL.out || GL.out.width !== W) GL.out = ctx.createImageData(W, H);
@@ -19183,6 +19209,7 @@
     var y0 = Math.max(0, (cy - R) | 0), y1 = Math.min(H, (cy + R + 1) | 0), x0 = Math.max(0, (cx - R) | 0), x1 = Math.min(W, (cx + R + 1) | 0);
     buf.fill(0);
     var sel = cv.id === 'at-globe' ? GL.region : 0, kd = sel ? GL.kd : null, feather = Math.max(3, R * 0.022);
+    var mip = globeMips(t), perDot = TW / (2 * Math.PI * R), cA = [0, 0, 0], cB = [0, 0, 0];
     for (var y = y0; y < y1; y++) {
       var ny = (cy - y) / R;
       for (var x = x0; x < x1; x++) {
@@ -19192,7 +19219,14 @@
         var lat = Math.asin(yp < -1 ? -1 : yp > 1 ? 1 : yp), lon = GL.lon0 + Math.atan2(nx, zp);
         var u = lon * twp + TW / 2, v = (Math.PI / 2 - lat) * thp;
         var xi = ((u % TW) + TW) % TW | 0, yi = v < 0 ? 0 : v >= TH ? TH - 1 : v | 0, i = (yi * TW + xi) * 4, sh = 0.62 + 0.38 * z, o = (y * W + x) * 4;
-        buf[o] = td[i] * sh; buf[o + 1] = td[i + 1] * sh; buf[o + 2] = td[i + 2] * sh;
+        var span = perDot / Math.max(z, 0.08);
+        if (span <= 1.3) { buf[o] = td[i] * sh; buf[o + 1] = td[i + 1] * sh; buf[o + 2] = td[i + 2] * sh; }
+        else {
+          var lv = span > 1 ? Math.min(3, Math.log(span) / Math.LN2) : 0, L = lv | 0, f = lv - L;
+          globeSample(mip, L, u, v, cA);
+          if (f > 0 && L < 3) { globeSample(mip, L + 1, u, v, cB); cA[0] += (cB[0] - cA[0]) * f; cA[1] += (cB[1] - cA[1]) * f; cA[2] += (cB[2] - cA[2]) * f; }
+          buf[o] = cA[0] * sh; buf[o + 1] = cA[1] * sh; buf[o + 2] = cA[2] * sh;
+        }
         // The tapped kingdom: a gold wash with a brighter line around it.
         if (kd) {
           var kx = xi * kd.w / TW | 0, ky = yi * kd.h / TH | 0, kp = ky * kd.w + kx;
@@ -19214,34 +19248,14 @@
       [[0, 0.42], [0.35, 0.3], [0.55, 0.16], [0.75, 0.06], [1, 0]].forEach(function (k) { gg.addColorStop(k[0], 'rgba(90,145,225,' + k[1] + ')'); });
       ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(cx, cy, R * 1.085, 0, 6.2832); ctx.fill(); ctx.restore();
     }
-    // Small islands, then the isles.
-    ctx.fillStyle = 'rgba(255,248,228,.9)'; ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = 1;
-    WORLD.dots.forEach(function (d) {
-      var q = globeProject((d[0] - 0.5) * 2 * Math.PI, (0.5 - d[1]) * Math.PI, R, W);
-      if (q.z > 0.08) { ctx.beginPath(); ctx.arc(q.x, q.y, 2.2, 0, 6.2832); ctx.fill(); ctx.stroke(); }
-    });
     var q = globeProject((WORLD.isles[0] - 0.5) * 2 * Math.PI, (0.5 - WORLD.isles[1]) * Math.PI, R, W);
     GL.isles = q;
     if (cv.id === 'intro-cv' && INTRO && INTRO.tgt) GL.tq = globeProject((INTRO.tgt[0] - 0.5) * 2 * Math.PI, (0.5 - INTRO.tgt[1]) * Math.PI, R, W);
-    if (q.z > 0.05 && cv.id !== 'intro-cv' && !cv.classList.contains('pk-globe')) {
-      ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, (q.z - 0.05) / 0.3));
-      ctx.beginPath(); ctx.arc(q.x, q.y, 7, 0, 6.2832); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.stroke();
-      ctx.beginPath(); ctx.arc(q.x, q.y, 7, 0, 6.2832); ctx.lineWidth = 2; ctx.strokeStyle = '#d9a94e'; ctx.stroke();
-      ctx.font = '600 ' + Math.round(W / 40) + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.75)'; ctx.fillStyle = '#fff';
-      var lw = ctx.measureText('The Dornish Isles').width, ly = q.y - 14, half = Math.sqrt(Math.max(0, R * R - (ly - cy) * (ly - cy))) - lw / 2 - 6, lx = Math.max(cx - half, Math.min(cx + half, q.x));
-      if (half < 0) lx = q.x;
-      ctx.strokeText('The Dornish Isles', lx, ly); ctx.fillText('The Dornish Isles', lx, ly);
-      ctx.restore();
-    }
   }
   function globeTap(p, cv) {
     var R = Math.min(cv.width, cv.height) * 0.46 * GL.zoom, W = cv.width, best = null, bd = W * 0.055;
     var q = globeProject((WORLD.isles[0] - 0.5) * 2 * Math.PI, (0.5 - WORLD.isles[1]) * Math.PI, R, W);
     if (q.z > 0.05) { var di = Math.hypot(p.x - q.x, p.y - q.y); if (di < bd * 1.3) { best = { t: 'isles' }; bd = di; } }
-    WORLD.dots.forEach(function (d, i) {
-      var r = globeProject((d[0] - 0.5) * 2 * Math.PI, (0.5 - d[1]) * Math.PI, R, W);
-      if (r.z > 0.08) { var dd = Math.hypot(p.x - r.x, p.y - r.y); if (dd < bd) { bd = dd; best = { t: 'dot', i: i }; } }
-    });
     if (!best) {
       var n = kingdomAt(p, cv);
       if (n) return openKingdom(n);
@@ -19249,13 +19263,10 @@
     }
     GL.region = 0; GL.dirty = true;
     if (best.t === 'isles') { openKingdom(1); return; }
-    openSel({ t: 'article', slug: PACK.SLUGS.smallIslands });
   }
+  // The world globe carries no campaign markers, so there is nothing to offer when zoomed in.
   function globeHint() {
-    var el = document.getElementById('at-hint'); if (!el) return;
-    var cv = document.getElementById('at-globe');
-    if (!globeShown() || !cv || GL.zoom < 4 || !GL.isles || GL.isles.z < 0.5 || Math.hypot(GL.isles.x - cv.width / 2, GL.isles.y - cv.height / 2) > cv.width * 0.22) { if (globeShown()) el.hidden = true; return; }
-    el.hidden = false; el.innerHTML = '<button type="button" class="at-btn" data-at="isles">Open the Dornish Isles map</button>';
+    var el = document.getElementById('at-hint'); if (el && globeShown()) el.hidden = true;
   }
   function bindGlobe(cv) {
     cv._b = true;
@@ -19347,7 +19358,6 @@
   function pinsHtml(w) {
     if (w.world) {
       var wh = '';
-      WORLD.dots.forEach(function (d, i) { wh += '<button type="button" class="ap ap-wdot t3" style="left:' + (d[0] * w.w) + 'px;top:' + (d[1] * w.h) + 'px" data-pin="wdot" data-i="' + i + '" aria-label="Small island"><i></i></button>'; });
       wh += '<button type="button" class="ap ap-place t1 has-city" style="left:' + (WORLD.isles[0] * w.w) + 'px;top:' + (WORLD.isles[1] * w.h) + 'px" data-pin="wisles" aria-label="The Dornish Isles"><i></i>' + (AT.layers.labels ? '<span class="lbl">The Dornish Isles</span>' : '') + '</button>';
       return wh;
     }
