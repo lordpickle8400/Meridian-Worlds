@@ -19051,6 +19051,30 @@
   // The kingdoms of Aurelia: an image the size of the world map, one shade of grey per area.
   var KINGDOMS = ['doresmere', 'calder', 'rassarin', 'ostrave', 'valin', 'andonia', 'the-war-lands'];
   var KINGDOM_MIDDLE = [[0.754,0.28], [0.752,0.363], [0.676,0.43], [0.807,0.383], [0.785,0.472], [0.714,0.514], [0.698,0.63]];
+  // Each dressed-up kingdom gets a banner: two field colours, a trim, and an emblem.
+  var KINGDOM_ARMS = { calder: { field: '#c9962e', band: '#3f5a2a', ink: '#fbe7ab', emblem: 'wheat' } };
+  function kingdomBanner(m) {
+    var grain = '';
+    if (m.emblem === 'wheat') {
+      [-24, 0, 24].forEach(function (turn) {
+        var ear = '<path d="M0 0V-44" stroke="' + m.ink + '" stroke-width="2.4" fill="none"/>';
+        [-42, -34, -26, -18].forEach(function (y) { ear += '<ellipse cx="-4.6" cy="' + y + '" rx="3" ry="6.2" transform="rotate(-32 -4.6 ' + y + ')"/><ellipse cx="4.6" cy="' + y + '" rx="3" ry="6.2" transform="rotate(32 4.6 ' + y + ')"/>'; });
+        ear += '<ellipse cx="0" cy="-50" rx="2.8" ry="6.5"/>';
+        grain += '<g transform="translate(40 74) rotate(' + turn + ')" fill="' + m.ink + '">' + ear + '</g>';
+      });
+      grain += '<path d="M31 70q9 5 18 0v7q-9 5-18 0z" fill="' + m.ink + '"/>';
+    }
+    return '<svg class="kg-banner" viewBox="0 0 80 112" aria-hidden="true"><path d="M4 6h72v82L40 108 4 88z" fill="' + m.field + '" stroke="#e8c77a" stroke-width="2.5"/>' +
+      '<path d="M5.5 80h69v7L40 106 5.5 87z" fill="' + m.band + '"/>' + grain + '<rect x="0" y="2" width="80" height="6" rx="3" fill="#8a6a34"/></svg>';
+  }
+  function kingdomCard(a) {
+    var f = a.fields || {}, rows = ['Known for', 'The people', 'To the world'].filter(function (k) { return f[k]; });
+    return '<div class="kg"><div class="kg-head">' + kingdomBanner(KINGDOM_ARMS[a.slug]) + '<div><p class="kg-kind">Kingdom of the Empire</p><h2 class="kg-name">' + esc(a.title) + '</h2>' + (f.Words ? '<p class="kg-words">\u201c' + esc(f.Words) + '\u201d</p>' : '') + '</div></div>' +
+      (a.summary ? '<p class="kg-lead">' + inline(a.summary) + '</p>' : '') +
+      rows.map(function (k) { return '<div class="kg-row"><b>' + esc(k) + '</b><span>' + inline(String(f[k])) + '</span></div>'; }).join('') +
+      (a.sections || []).map(function (x) { return '<div class="kg-say"><b>' + esc(x.h) + '</b><p>' + inline(x.b) + '</p></div>'; }).join('') +
+      (dmView() ? '<p><a class="btn small quiet" href="#/a/' + encodeURIComponent(a.slug) + '">Open the article</a></p>' : '') + '</div>';
+  }
   function loadKingdoms() {
     if (GL.kd || GL.kdLoading) return;
     GL.kdLoading = true;
@@ -19854,7 +19878,7 @@
       var ta = articleBySlug(sel.slug);
       title.textContent = ta ? ta.title : 'Not known';
       var tp = ta ? pinForArticle(ta) : null;
-      body.innerHTML = ta ? (ta.slug === PACK.SLUGS.world && isWorld() ? '<div class="at-acts"><button type="button" class="btn small primary" data-at="isles">Open the isles map</button></div>' : '') + (tp ? '<div class="at-acts"><button type="button" class="btn small" data-at="fly" data-x="' + tp.x + '" data-y="' + tp.y + '">Show on map</button></div>' : '') + tableArticleHtml(ta) : '<div class="empty">You don’t know about that yet.</div>';
+      body.innerHTML = ta ? (ta.slug === PACK.SLUGS.world && isWorld() ? '<div class="at-acts"><button type="button" class="btn small primary" data-at="isles">Open the isles map</button></div>' : '') + (tp ? '<div class="at-acts"><button type="button" class="btn small" data-at="fly" data-x="' + tp.x + '" data-y="' + tp.y + '">Show on map</button></div>' : '') + (isWorld() && KINGDOM_ARMS[ta.slug] && ta.fields && ta.fields.Words ? kingdomCard(ta) : tableArticleHtml(ta)) : '<div class="empty">You don’t know about that yet.</div>';
     } else if (TABLE && sel.t === 'journey') {
       title.textContent = 'The party';
       body.innerHTML = tableJourneyHtml();
@@ -19879,7 +19903,8 @@
         (pin && pin.article_slug === a.slug && camp && travel[camp.id] ? '<button type="button" class="btn small" data-at="dest-here" data-id="' + esc(pin.id) + '">Travel here</button><button type="button" class="btn small" data-at="party-here" data-id="' + esc(pin.id) + '">Party is here</button>' : '') +
         '</div><div id="at-art"></div>';
       body.innerHTML = html;
-      intoPanel(document.getElementById('at-art'), function () { renderArticle(a.slug); });
+      if (isWorld() && KINGDOM_ARMS[a.slug] && a.fields && a.fields.Words) document.getElementById('at-art').innerHTML = kingdomCard(a);
+      else intoPanel(document.getElementById('at-art'), function () { renderArticle(a.slug); });
     } else if (sel.t === 'town') {
       var tw = townHere();
       title.textContent = tw ? 'Town · ' + midLabel(tw.ar.label) : 'Town';
