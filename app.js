@@ -4368,7 +4368,7 @@
     ['worldbuilder', 'Worldbuilder', 'Add-on · needs DM or Author', 'Build your own world and give it life: setting and commerce.'],
     ['cartographer', 'Cartographer', 'Add-on · coming later', 'Deeper maps: provinces, kingdoms and cities.'],
     ['strategist', 'Strategist', 'Add-on · coming later', 'Build encounters and battle maps.'],
-    ['world', 'Extra world', 'One-time purchase', 'Another world beyond your first. Needs a tier that includes a world.']
+    ['world', 'Extra world', 'One-time purchase', 'Another world beyond your first, up to 5 of your own. Needs a tier that includes a world.']
   ];
   function renderTiers() {
     $view.innerHTML = '<div class="page narrow"><div><p class="eyebrow">Your account</p><h1 class="page-title">Tiers and upgrades</h1><p class="note" style="margin:6px 0 0">' +
