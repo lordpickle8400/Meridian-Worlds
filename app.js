@@ -4103,7 +4103,8 @@
   window.addEventListener('hashchange', helpCommit);
   window.addEventListener('pagehide', helpCommit);
   /* ================= Community: open chat and the looking-for-table board ================= */
-  var COM = { board: 'chat', data: {}, draft: {}, open: null, arm: null, timer: 0, busy: false };
+  var DISCORD_URL = 'https://discord.gg/r5bFyBZyVf';
+  var COM = { board: 'table', data: {}, draft: {}, open: null, arm: null, timer: 0, busy: false };
   function comCamps() {
     return (campaigns || []).filter(function (c) {
       return c.status !== 'finished' && (profile.role === 'dm' || (memberships || []).some(function (m) { return m.campaign_id === c.id && m.user_id === uid() && m.role === 'dm'; }));
@@ -4135,14 +4136,13 @@
     var b = COM.board, d = COM.data[b];
     if (!d) return '<div class="empty">Opening the tavern…</div>';
     if (d.error) return '<div class="empty">The community isn’t reachable right now.</div>';
-    var posts = b === 'chat' ? d.posts.slice().reverse() : d.posts;
+    var posts = d.posts;
     var bans = d.owner && d.bans.length ? '<div class="com-bans"><p class="note">Banned</p>' + d.bans.map(function (x) { return '<button type="button" class="com-act" data-act="com-unban" data-user="' + esc(x.user) + '">Let ' + esc(x.name) + ' back in</button>'; }).join('') + '</div>' : '';
-    return (posts.length ? posts.map(function (p) { return comPost(p, b); }).join('') : '<div class="empty">' + (b === 'chat' ? 'Nobody has said anything yet. Go first.' : 'No listings yet.') + '</div>') + bans;
+    return (posts.length ? posts.map(function (p) { return comPost(p, b); }).join('') : '<div class="empty">' + 'No listings yet. Go first.' + '</div>') + bans;
   }
   function comFormHtml() {
     var b = COM.board, d = COM.data[b], v = COM.draft;
     if (d && d.banned) return '<p class="note">You can read, but you can’t post in the community.</p>';
-    if (b === 'chat') return '<form class="com-say" id="com-form" novalidate><label class="sr" for="com-text">Message</label><input type="text" id="com-text" data-com="chat" maxlength="500" autocomplete="off" placeholder="Say something…" value="' + esc(v.chat || '') + '"><button type="submit" class="btn primary">Send</button></form>';
     var camps = comCamps(), want = v.want || 'table';
     var opt = function (val, label, cur) { return '<option value="' + esc(val) + '"' + (cur === val ? ' selected' : '') + '>' + esc(label) + '</option>'; };
     return '<details class="com-new"' + (v.openForm ? ' open' : '') + '><summary>Post a listing</summary><form class="form" id="com-form" novalidate>' +
@@ -4156,9 +4156,7 @@
     var el = document.getElementById('com-list'); if (!el) return;
     var html = comListHtml();
     if (el.getAttribute('data-html') === html) return;
-    var down = COM.board === 'chat' && (!el.getAttribute('data-seen') || window.innerHeight + window.scrollY >= document.body.scrollHeight - 120);
     el.innerHTML = html; el.setAttribute('data-html', html);
-    if (COM.data[COM.board]) { el.setAttribute('data-seen', '1'); if (down) window.scrollTo(0, document.body.scrollHeight); }
   }
   function comLoad() {
     var b = COM.board;
@@ -4172,28 +4170,27 @@
     if (parseRoute().name !== 'community') return;
     (document.visibilityState === 'visible' ? comLoad() : Promise.resolve()).then(function () { clearTimeout(COM.timer); COM.timer = setTimeout(comTick, 8000); });
   }
-  function renderCommunity(arg) {
+  function renderCommunity() {
     document.body.classList.remove('atlas-mode');
-    COM.board = arg === 'table' ? 'table' : 'chat';
-    var pill = function (k, label) { return '<a class="pill" href="#/community' + (k === 'table' ? '/table' : '') + '"' + (COM.board === k ? ' aria-current="page"' : '') + '>' + label + '</a>'; };
-    $view.innerHTML = '<div class="page narrow com"><div><p class="eyebrow">Everyone</p><h1 class="page-title">Community</h1></div><div class="pill-row">' + pill('chat', 'Chat') + pill('table', 'Looking for a table') + '</div>' +
-      helpNote('community', 'Everyone with an account can read and post here. Be decent, and don’t post your address or phone number. Tap a message to report it; three reports hide it.') +
-      (COM.board === 'table' ? comFormHtml() : '') + '<div id="com-list" class="com-list"></div>' + (COM.board === 'chat' ? comFormHtml() : '') + '</div>';
+    COM.board = 'table';
+    $view.innerHTML = '<div class="page narrow com"><div><p class="eyebrow">Everyone</p><h1 class="page-title">Community</h1></div>' +
+      '<section class="group-box com-discord"><h2>Meridian Worlds on Discord</h2><p class="note">Chat, lore talk, ideas and voice tables. You’ll need a Discord account.</p><div class="actions"><a class="btn primary" href="' + DISCORD_URL + '" target="_blank" rel="noopener noreferrer">Join the Discord</a></div></section>' +
+      '<h2 class="sec-title">Looking for a table</h2>' +
+      helpNote('community', 'Listings are also posted in the Discord. Don’t put your address or phone number in one. Tap a listing to report it; three reports hide it.') +
+      comFormHtml() + '<div id="com-list" class="com-list"></div></div>';
     comPaint(); comTick();
   }
   function comSend() {
-    var b = COM.board, v = COM.draft, text = String(v[b] || '').trim();
+    var v = COM.draft, text = String(v.table || '').trim();
     if (!text) return toast('Write something first');
     if (COM.busy) return;
     COM.busy = true;
-    var args = b === 'chat' ? { k: 'chat', body: text } : { k: 'table', body: text, want: v.want || 'table', when_text: v.when || '', camp: v.want === 'players' && v.camp ? v.camp : null };
+    var args = { k: 'table', body: text, want: v.want || 'table', when_text: v.when || '', camp: v.want === 'players' && v.camp ? v.camp : null };
     sb.rpc('community_post', args).then(function (r) {
       COM.busy = false;
       if (r.error || (r.data && r.data.error)) return toast((r.data && r.data.error) || 'Could not send that. Try again.');
-      v[b] = ''; v.openForm = false;
-      var el = document.getElementById('com-list'); if (el) el.removeAttribute('data-seen');
-      if (b === 'table') render(); else { var i = document.getElementById('com-text'); if (i) i.value = ''; }
-      comLoad();
+      v.table = ''; v.openForm = false;
+      render(); comLoad();
     }).catch(function (e) { COM.busy = false; fail(e); });
   }
   function comAct(el, act) {
