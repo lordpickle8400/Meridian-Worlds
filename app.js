@@ -3476,10 +3476,11 @@
       customTemplates = (w.templates || []).map(function (t) {
         return { id: t.id, name: String(t.name), blurb: String(t.blurb || ''), sidebar: (t.sidebar || []).map(String), sections: (t.sections || []).map(String), dm: [], roles: Array.isArray(t.roles) && t.roles.length ? t.roles.map(String) : ['generic'], kinds: t.kinds && typeof t.kinds === 'object' ? t.kinds : {} };
       });
-      loaded.wiki = true;
+      spells = w.spells || []; maps = []; markers = {}; customSubs = [];
+      loaded.wiki = true; loaded.maps = true;
     });
   }
-  function loadPending() { return Promise.all([loadRequests(), loadTiers(), loadBook()]); }
+  function loadPending() { loadSrd(); loadGear(); return Promise.all([loadRequests(), loadTiers(), loadBook(), loadCharacters()]); }
   function loadAll() { return Promise.all([loadTiers(), loadWiki(), loadCharacters(), loadMembers(), loadCrimes(), loadMaps(), loadTravel(), loadReputation(), loadHoldings(), loadShops(), loadCustomSubs(), loadHomebrew(), loadRequests(), isDM() ? loadSpells() : null, isDM() ? loadRealm() : null]); }
   function loadRequests() {
     return sb.rpc('join_requests_list').then(function (r) { requests = !r.error && Array.isArray(r.data) ? r.data : []; });
@@ -3646,6 +3647,8 @@
   // Two headers: the world's (lore, globe, rules, spells) and the campaign's (map, party, shops and the rest).
   var WORLD_ROUTES = { wiki: 1, rules: 1, spells: 1, 'spell-new': 1, 'spell-edit': 1, homebrew: 1, customize: 1, join: 1, 'campaign-edit': 1, monsters: 1 };
   var WORLD_TABS = [['wiki', 'World', '#/wiki'], ['globe', 'Globe', '#/map/world'], ['rules', 'Rules', '#/rules'], ['spells', 'Spells', '#/spells'], ['homebrew', 'Homebrew', '#/homebrew']];
+  // Accounts with no campaign: the base world, plus their own characters. No homebrew, no campaign tabs.
+  var BOOK_TABS = [['wiki', 'World', '#/wiki'], ['globe', 'Globe', '#/map/world'], ['rules', 'Rules', '#/rules'], ['spells', 'Spells', '#/spells'], ['characters', 'Characters', '#/characters']];
   function headerLevel(r) {
     if (WORLD_ROUTES[r.name]) return 'world';
     if (r.name === 'map' && r.arg === 'world') return 'world';
@@ -3655,7 +3658,8 @@
   function worldChrome(r) {
     $barRight.innerHTML = roleBtnHtml() + '<a class="icon-btn" href="#/account" aria-label="Account">' + USER_ICON + '</a>';
     var cur = r.name === 'map' ? 'globe' : r.name === 'a' || r.name === 'customize' || r.name === 'join' || r.name === 'campaign-edit' ? 'wiki' : r.name === 'spell-new' || r.name === 'spell-edit' ? 'spells' : r.name === 'monsters' ? 'homebrew' : r.name;
-    $tabs.innerHTML = WORLD_TABS.map(function (t) { return '<a href="' + t[2] + '"' + (cur === t[0] ? ' aria-current="page"' : '') + '>' + t[1] + '</a>'; }).join('');
+    var wtabs = !realDM() && !myCampaigns().length ? WORLD_TABS.concat([BOOK_TABS[4]]) : WORLD_TABS;
+    $tabs.innerHTML = wtabs.map(function (t) { return '<a href="' + t[2] + '"' + (cur === t[0] ? ' aria-current="page"' : '') + '>' + t[1] + '</a>'; }).join('');
     $tabs.hidden = false;
   }
   function renderChrome() {
@@ -3675,7 +3679,9 @@
     }
     if (session && profile && !isMember() && loaded.wiki) {
       $barRight.innerHTML = '<a class="icon-btn" href="#/account" aria-label="Account">' + USER_ICON + '</a>';
-      $tabs.hidden = true;
+      var bcur = { map: 'globe', rules: 'rules', spells: 'spells', characters: 'characters', c: 'characters', build: 'characters', 'level-up': 'characters', multiclass: 'characters' }[r.name] || 'wiki';
+      $tabs.innerHTML = BOOK_TABS.map(function (t) { return '<a href="' + t[2] + '"' + (bcur === t[0] ? ' aria-current="page"' : '') + '>' + t[1] + '</a>'; }).join('');
+      $tabs.hidden = false;
       return;
     }
     if (!session || !isDM()) {
@@ -3700,6 +3706,14 @@
       var pr = parseRoute();
       switch (pr.name) {
         case 'a': return renderArticle(pr.arg);
+        case 'map': return renderAtlas('world');
+        case 'rules': return renderRules(pr.arg);
+        case 'spells': return renderSpells();
+        case 'characters': return renderCharacters();
+        case 'c': return renderSheet(pr.arg);
+        case 'build': return renderBuild();
+        case 'level-up': return renderLevelUp(pr.arg);
+        case 'multiclass': return renderMulticlass(pr.arg);
         case 'join': return renderJoin(pr.arg);
         case 'tiers': return renderTiers();
         case 'account': return renderAccount();
@@ -9326,9 +9340,11 @@
     for (var i = 0; i <= 9; i++) levels.push([String(i), levelText(i)]);
     var html = '<section class="hero"><div class="hero-in"><p class="eyebrow">Magic</p><h1>Spell Tomes</h1>' +
       '' + helpNote('spells', 'Each class list stops at 5th level for full casters and 4th for everyone else. Anything beyond that has to be found in a tome. Rarity is how hard that tome is to find. See <a href="#/a/spell-tomes">Spell Tomes</a>.') + '</div></section><div class="page">';
-    html += '<div class="actions"><a class="btn' + (dmView() ? '' : ' primary') + '" href="#/spell-new">+ Homebrew spell</a></div>';
-    if (dmView()) html += reviewHtml();
-    else html += mySubmissionsHtml();
+    if (isMember()) {
+      html += '<div class="actions"><a class="btn' + (dmView() ? '' : ' primary') + '" href="#/spell-new">+ Homebrew spell</a></div>';
+      if (dmView()) html += reviewHtml();
+      else html += mySubmissionsHtml();
+    }
     html += '<label class="search"><span class="sr">Search spells</span>' + SEARCH_ICON + '<input id="spell-search" type="search" placeholder="Search spells…" value="' + esc(f.q) + '" autocomplete="off"></label>';
     html += '<div class="filters-grid">' + sel('sp-rarity', 'rarity', 'Rarity', RARITIES, 'Any rarity') + sel('sp-level', 'level', 'Level', levels, 'Any level') +
       sel('sp-class', 'cls', 'Class list', SPELL_CLASSES.concat([['_tome', 'Tome only']]), 'Any class') + sel('sp-school', 'school', 'School', SCHOOLS, 'Any school') +
@@ -19745,6 +19761,11 @@
     if (arg !== AT.lastArg) { AT.lastArg = arg; if (arg === 'isles') AT.key = 'isles'; }
     if (arg && /^city:/.test(arg) && CITIES[arg.split(':')[1]]) AT.key = arg;
     if (!AT.key) { var saved = readLocal('avarenth-view'); AT.key = saved && (saved === 'isles' || saved === 'world' || cityOfKey(saved)) ? saved : 'isles'; }
+    if (!isMember()) { // world view only; the Isles map belongs to campaigns
+      AT.key = 'world';
+      if (!document.getElementById('atlas')) { $view.innerHTML = atlasShell(); bindAtlas(); AT.loadedKey = null; }
+      refreshAtlas(); return;
+    }
     var im = islesMap();
     if (!im) { $view.innerHTML = '<div class="page narrow"><div class="empty">No map yet. Add one from the wiki.</div></div>'; return; }
     if (!markers[im.id] || grids[im.id] === undefined) {
