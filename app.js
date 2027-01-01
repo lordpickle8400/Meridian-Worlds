@@ -3122,7 +3122,7 @@
   var characters = [];
   var members = [];
   var campaigns = [];
-  var memberships = [];
+  var memberships = [], allCamps = [];
   var pins = {};
   var requests = [];   // campaign join requests: the DM sees all, a player sees their own
   var crimes = [];
@@ -3152,6 +3152,20 @@
   var EMBED = /[?&]embed=1/.test(location.search); if (EMBED) document.body.classList.add('embed');
   var asPlayer = false; try { asPlayer = sessionStorage.getItem('av-as-player') === '1'; } catch (e) {}
   function isCodm() { return !!profile && profile.role === 'codm'; }
+  // A player who is also co-DM of one campaign: opening it restarts the app as co-DM of just that campaign.
+  function codmSeat() { try { return sessionStorage.getItem('av-codm-seat') || ''; } catch (e) { return ''; } }
+  function seatSwitch(c) {
+    if (!profile || (profile.role !== 'player' && !profile.seatCamp)) return false;
+    var m = memberships.filter(function (x) { return x.campaign_id === c.id && x.user_id === uid(); })[0];
+    var want = m && m.role === 'codm' ? c.id : '';
+    if (want === (profile.seatCamp || '')) return false;
+    try { if (want) sessionStorage.setItem('av-codm-seat', want); else sessionStorage.removeItem('av-codm-seat'); sessionStorage.removeItem('av-as-player'); } catch (e) { return false; }
+    writeLocal('avarenth-camp', c.id);
+    history.replaceState(null, '', location.pathname + location.search + '#/campaign/' + encodeURIComponent(c.slug));
+    document.body.classList.add('switching');
+    setTimeout(function () { location.reload(); }, 60);
+    return true;
+  }
   // A co-DM runs the table like the DM; the database keeps it inside its own campaigns and blocks deleting.
   function realDM() { return !!profile && (profile.role === 'dm' || profile.role === 'codm'); }
   function isDM() { return realDM() && !asPlayer; }
@@ -3328,6 +3342,13 @@
       if (r.error) throw r.error;
       profile = r.data;
       var code = ''; try { code = localStorage.getItem('av-codm') || ''; } catch (e) { }
+      var seat = codmSeat();
+      if (!code && seat && profile && profile.role === 'player') {
+        return sb.from('campaign_members').select('campaign_id, user_id, role').eq('campaign_id', seat).eq('user_id', uid()).maybeSingle().then(function (m) {
+          if (!m.error && m.data && m.data.role === 'codm') { profile.role = 'codm'; profile.seatCamp = seat; return blockDeletes(); }
+          try { sessionStorage.removeItem('av-codm-seat'); } catch (e) { }
+        });
+      }
       if (!code || !profile) return isCodm() ? blockDeletes() : null;
       return sb.rpc('claim_codm', { code: code }).then(function (c) {
         try { localStorage.removeItem('av-codm'); } catch (e) { }
@@ -3366,6 +3387,11 @@
       if (res[6]) (res[6].data || []).forEach(function (p) { pins[p.campaign_id] = p.pin; });
       res.splice(3, 2);
       articles = res[0].data || [];
+      allCamps = campaigns;
+      if (profile.seatCamp) {
+        campaigns = campaigns.filter(function (c) { return c.id === profile.seatCamp; });
+        articles = articles.filter(function (a) { return !a.campaign_id || a.campaign_id === profile.seatCamp; });
+      }
       customTemplates = (res[1].data || []).map(function (t) {
         return { id: t.id, name: String(t.name), blurb: String(t.blurb || ''), sidebar: (t.sidebar || []).map(String), sections: (t.sections || []).map(String), dm: (t.dm || []).map(String), roles: Array.isArray(t.roles) && t.roles.length ? t.roles.map(String) : ['generic'], kinds: t.kinds && typeof t.kinds === 'object' && !Array.isArray(t.kinds) ? t.kinds : {} };
       });
@@ -3387,6 +3413,7 @@
     return sb.from('characters').select('id, owner_id, name, sheet, ddb_url, campaign_id, updated_at').order('name').then(function (r) {
       if (r.error) throw r.error;
       characters = r.data || [];
+      if (profile.seatCamp) characters = characters.filter(function (c) { return c.campaign_id === profile.seatCamp; });
       loaded.chars = true;
     });
   }
@@ -4236,7 +4263,7 @@
       '</div></section><div class="page">';
     var world = all.filter(function (a) { return !a.campaign_id; });
     // Campaigns come first: a round emblem with the campaign's name under it.
-    var camps = myCampaigns().slice().sort(function (a, b) { return (a.status === 'finished') - (b.status === 'finished'); });
+    var camps = (profile.seatCamp ? allCamps : myCampaigns()).slice().sort(function (a, b) { return (a.status === 'finished') - (b.status === 'finished'); });
     html += '<section class="block camps-row"><h2 class="sec-title">Campaigns<small><button type="button" class="camp-add" data-act="camp-plus" aria-label="Add a campaign" title="Add a campaign">+</button></small></h2>';
     var waiting = isDM() ? [] : myRequests();
     if (camps.length || waiting.length) {
@@ -4309,7 +4336,7 @@
   function closePlus() { var el = document.getElementById('plus-menu'); if (el) el.remove(); }
   function openPlus() {
     closePlus();
-    var make = isDM();
+    var make = isDM() && !profile.seatCamp;
     var item = function (go, title, sub, off) {
       return '<button type="button" class="plus-item"' + (off ? ' disabled' : ' data-act="plus-go" data-go="' + go + '"') + '><b>' + title + '</b><span>' + sub + '</span></button>';
     };
@@ -18343,8 +18370,8 @@
         break;
       case 'helper-toggle': setHelperPref(helperPref() === 'on' ? 'off' : 'on'); renderAccount(); break;
       case 'open-camp':
-        var ocamp = campaignById(el.getAttribute('data-id'));
-        if (ocamp) enterCampaign(ocamp);
+        var oid = el.getAttribute('data-id'), ocamp = campaignById(oid) || allCamps.filter(function (c) { return c.id === oid; })[0];
+        if (ocamp && !seatSwitch(ocamp)) enterCampaign(ocamp);
         break;
       case 'blueprint-on': ui.blueprint = parseRoute().arg; ui.sheetTab = 'Features'; render(); break;
       case 'blueprint-off': ui.blueprint = null; render(); break;
