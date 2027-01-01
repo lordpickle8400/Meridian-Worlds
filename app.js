@@ -19052,7 +19052,7 @@
   var KINGDOMS = ['doresmere', 'calder', 'rassarin', 'ostrave', 'valin', 'andonia', 'the-war-lands'];
   var KINGDOM_MIDDLE = [[0.754,0.28], [0.752,0.363], [0.676,0.43], [0.807,0.383], [0.785,0.472], [0.714,0.514], [0.698,0.63]];
   // Each dressed-up kingdom gets a banner: two field colours, a trim, and an emblem.
-  var KINGDOM_ARMS = { doresmere: { field: '#d4a63a', band: '#17161a', ink: '#17161a', emblem: 'rook', kind: 'Treaty kingdom of the Isles' }, calder: { field: '#c9962e', band: '#3f5a2a', ink: '#fbe7ab', emblem: 'wheat' }, rassarin: { field: '#5b2a86', band: '#2e1248', ink: '#f2cf6b', emblem: 'ship' }, ostrave: { field: '#c8621b', band: '#6e3008', ink: '#fbe3b8', emblem: 'pass' }, valin: { field: '#1f4e8c', band: '#0f2748', ink: '#f2cf6b', emblem: 'crown', kind: 'Imperial province' }, andonia: { field: '#2f6b3a', band: '#173a1f', ink: '#f2efe2', emblem: 'shield' } };
+  var KINGDOM_ARMS = { doresmere: { field: '#d4a63a', band: '#17161a', ink: '#17161a', emblem: 'rook', kind: 'Treaty kingdom of the Isles' }, calder: { field: '#c9962e', band: '#3f5a2a', ink: '#fbe7ab', emblem: 'wheat' }, rassarin: { field: '#5b2a86', band: '#2e1248', ink: '#f2cf6b', emblem: 'ship' }, ostrave: { field: '#c8621b', band: '#6e3008', ink: '#fbe3b8', emblem: 'pass' }, valin: { field: '#1f4e8c', band: '#0f2748', ink: '#f2cf6b', emblem: 'crown', kind: 'Imperial province' }, andonia: { field: '#2f6b3a', band: '#173a1f', ink: '#f2efe2', emblem: 'shield' }, 'the-war-lands': { field: '#8a2f24', half: '#27456b', band: '#1d1a1a', ink: '#efe6d2', emblem: 'torc', kind: 'Contested land' } };
   function kingdomBanner(m) {
     var grain = '';
     if (m.emblem === 'wheat') {
@@ -19077,17 +19077,33 @@
     if (m.emblem === 'shield') {
       grain += '<g fill="' + m.ink + '"><path d="M18 24H62V46Q60 66 40 79Q20 66 18 46Z"/></g><path d="M40 28L44 34V55H52V60H43V68H45V73H35V68H37V60H28V55H36V34Z" fill="' + m.field + '"/>';
     }
+    if (m.emblem === 'torc') {
+      // A tribal neck ring, snapped: the two halves sit on the two sides of the split.
+      grain += '<g fill="none" stroke="' + m.ink + '" stroke-width="7" stroke-linecap="round"><path d="M35 23C20 25 14 37 15 48C16 60 24 68 34 68"/><path d="M45 26C60 28 66 39 65 50C64 62 57 71 48 71"/></g>' +
+        '<g fill="' + m.ink + '"><circle cx="34" cy="68" r="6.5"/><circle cx="48.5" cy="71" r="6.5"/></g>' +
+        '<path d="M40 7.5L36 24L43 36L37 52L42 66L40 106.5" fill="none" stroke="' + m.band + '" stroke-width="2"/>';
+    }
     if (m.emblem === 'rook') {
       grain += '<g fill="' + m.ink + '"><path d="M22 23H31V29H36V23H44V29H49V23H58V37L52 42L55 66H58V71H62V78H18V71H22V66H25L28 42L22 37Z"/></g><path d="M28 42H52M25 66H55" stroke="' + m.field + '" stroke-width="1.6"/>';
     }
     return '<svg class="kg-banner" viewBox="0 0 80 112" aria-hidden="true"><path d="M4 6h72v82L40 108 4 88z" fill="' + m.field + '" stroke="#e8c77a" stroke-width="2.5"/>' +
-      '<path d="M5.5 80h69v7L40 106 5.5 87z" fill="' + m.band + '"/>' + grain + '<rect x="0" y="2" width="80" height="6" rx="3" fill="#8a6a34"/></svg>';
+      (m.half ? '<path d="M40 7.3H74.7V87.2L40 106.6L42 66L37 52L43 36L36 24Z" fill="' + m.half + '"/>' : '') +
+      (m.half ? '' : '<path d="M5.5 80h69v7L40 106 5.5 87z" fill="' + m.band + '"/>') + grain + '<rect x="0" y="2" width="80" height="6" rx="3" fill="#8a6a34"/></svg>';
+  }
+  // A land with two peoples has two sayings, written "Name: saying | Name: saying".
+  function kingdomWords(w) {
+    if (!w) return '';
+    var parts = String(w).split('|');
+    return parts.map(function (p) {
+      var at = parts.length > 1 ? p.indexOf(':') : -1, who = at > 0 ? '<b class="kg-who">' + esc(p.slice(0, at).trim()) + '</b>' : '';
+      return who + '<p class="kg-words">\u201c' + esc(p.slice(at + 1).trim()) + '\u201d</p>';
+    }).join('');
   }
   function kingdomCard(a) {
     var f = a.fields || {}, rows = ['Known for', 'The people', 'To the world'].filter(function (k) { return f[k]; });
     // A full article (Doresmere) keeps its own sections; its card carries the saying as a field.
     var says = f['They say'] ? [{ h: 'They say', b: f['They say'] }] : a.sections || [];
-    return '<div class="kg"><div class="kg-head">' + kingdomBanner(KINGDOM_ARMS[a.slug]) + '<div><p class="kg-kind">' + esc(KINGDOM_ARMS[a.slug].kind || 'Kingdom of the Empire') + '</p><h2 class="kg-name">' + esc(a.title) + '</h2>' + (f.Words ? '<p class="kg-words">\u201c' + esc(f.Words) + '\u201d</p>' : '') + '</div></div>' +
+    return '<div class="kg"><div class="kg-head">' + kingdomBanner(KINGDOM_ARMS[a.slug]) + '<div><p class="kg-kind">' + esc(KINGDOM_ARMS[a.slug].kind || 'Kingdom of the Empire') + '</p><h2 class="kg-name">' + esc(a.title) + '</h2>' + kingdomWords(f.Words) + '</div></div>' +
       (a.summary ? '<p class="kg-lead">' + inline(a.summary) + '</p>' : '') +
       rows.map(function (k) { return '<div class="kg-row"><b>' + esc(k) + '</b><span>' + inline(String(f[k])) + '</span></div>'; }).join('') +
       says.map(function (x) { return '<div class="kg-say"><b>' + esc(x.h) + '</b><p>' + inline(x.b) + '</p></div>'; }).join('') +

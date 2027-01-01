@@ -1745,3 +1745,8 @@ body:has(.m-sheet) .sheet-fab, body:has(.m-sheet) #helper, body:has(#tp-label) .
 .at-glayers button { font: inherit; font-size: 13px; min-height: 40px; padding: 0 16px; border-radius: 20px; border: 1px solid var(--line, #33343a); background: #1d1e24; color: var(--muted); cursor: pointer; }
 .at-glayers button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
 @media (max-width: 899px) { .atlas:has(.at-panel:not([hidden])) .at-glayers { display: none; } }
+
+.kg-who { display: block; margin-top: 6px; font-family: var(--ui); font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+/* The globe reaches the bottom of the screen, so a tapped kingdom's sheet sits flush with no dead strip under it. */
+body.atlas-mode #view:has(.atlas.is-globe) { padding-bottom: 0; }
+@media (max-width: 899px) { body:has(.atlas.is-globe .at-panel:not([hidden])) .sheet-fab, body:has(.atlas.is-globe .at-panel:not([hidden])) #helper { display: none; } }
