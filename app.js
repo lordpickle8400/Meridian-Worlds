@@ -3187,6 +3187,14 @@
     var s = seatOf(c);
     return '<i class="seat seat-' + s + '">' + (s === 'dm' ? 'DM' : s === 'codm' ? 'CO-DM' : 'PLAYER') + '</i>';
   }
+  // Tiers. The world's owner has every one for free; everyone else has what their account row lists.
+  var myTiers = [];
+  function isOwner() { return !!profile && profile.role === 'dm' && !asPlayer; }
+  function hasTier(t) { return isOwner() || (!asPlayer && myTiers.indexOf(t) >= 0); }
+  function hasWorldSlot() { return hasTier('worldbuilder') || hasTier('author'); }
+  function loadTiers() {
+    return sb.from('account_tiers').select('tiers').eq('user_id', uid()).maybeSingle().then(function (r) { myTiers = (!r.error && r.data && r.data.tiers) || []; }, function () { myTiers = []; });
+  }
   function isMember() { return realDM() || (!!profile && profile.role === 'player'); }
   function dmView() { return isDM() && preview === 'dm'; }
   function num(v, d) { var n = parseInt(v, 10); return isNaN(n) ? d : n; }
@@ -3449,7 +3457,7 @@
       travelLog = res[1].data || [];
     });
   }
-  function loadAll() { return Promise.all([loadWiki(), loadCharacters(), loadMembers(), loadCrimes(), loadMaps(), loadTravel(), loadReputation(), loadHoldings(), loadShops(), loadCustomSubs(), loadHomebrew(), loadRequests(), isDM() ? loadSpells() : null, isDM() ? loadRealm() : null]); }
+  function loadAll() { return Promise.all([loadTiers(), loadWiki(), loadCharacters(), loadMembers(), loadCrimes(), loadMaps(), loadTravel(), loadReputation(), loadHoldings(), loadShops(), loadCustomSubs(), loadHomebrew(), loadRequests(), isDM() ? loadSpells() : null, isDM() ? loadRealm() : null]); }
   function loadRequests() {
     return sb.rpc('join_requests_list').then(function (r) { requests = !r.error && Array.isArray(r.data) ? r.data : []; });
   }
@@ -3596,7 +3604,7 @@
       '<a href="#/weather/' + q + '" aria-label="Open the weather">' + (e ? e.hi + '° ' + esc(e.c) : 'Weather') + '</a></span>';
   }
   // A back button on pages that sit outside the menu. The account page also drops the top bar.
-  var BACK_ROUTES = { account: 1, campaign: 1, 'campaign-edit': 1, join: 1, customize: 1, a: 1, c: 1, build: 1, 'level-up': 1, multiclass: 1, shop: 1, 'shop-edit': 1, 'map-edit': 1, pins: 1, 'new': 1, edit: 1, builder: 1, members: 1 };
+  var BACK_ROUTES = { tiers: 1, account: 1, campaign: 1, 'campaign-edit': 1, join: 1, customize: 1, a: 1, c: 1, build: 1, 'level-up': 1, multiclass: 1, shop: 1, 'shop-edit': 1, 'map-edit': 1, pins: 1, 'new': 1, edit: 1, builder: 1, members: 1 };
   var NAVN = 0, BACKING = false;
   window.addEventListener('hashchange', function () { if (BACKING) { BACKING = false; NAVN = Math.max(0, NAVN - 1); } else NAVN++; });
   function goBack() { if (NAVN > 0) { BACKING = true; history.back(); } else go('#/wiki'); }
@@ -3684,6 +3692,7 @@
       case 'members': return renderMembers();
       case 'rules': return renderRules(r.arg);
       case 'join': return renderJoin(r.arg);
+      case 'tiers': return renderTiers();
       case 'party': return renderParty(r.arg);
       case 'supplies': return renderSupplies();
       case 'wiki': return renderHome();
@@ -3743,6 +3752,7 @@
       case 'level-up': return renderLevelUp(r.arg);
       case 'multiclass': return renderMulticlass(r.arg);
       case 'join': return renderJoin(r.arg);
+      case 'tiers': return renderTiers();
       case 'rules': return renderRules(r.arg);
       case 'spells': return renderSpells();
       case 'party': return renderCharacters();
@@ -4119,6 +4129,7 @@
       '<div class="actions"><button type="submit" class="btn primary">Save name</button><button type="button" class="btn" data-act="signout">Sign out</button></div></form>' +
       '<section class="group-box" style="margin-top:20px"><h2>Helper</h2><p class="note" style="margin-top:0">The round search button in the corner. It looks up spells, rules, items and lore without leaving the page you are on.</p><div class="actions"><button type="button" class="btn' + (helperPref() === 'on' ? ' primary' : '') + '" data-act="helper-toggle" aria-pressed="' + (helperPref() === 'on') + '">' + (helperPref() === 'on' ? 'Helper is on. Tap to turn it off' : 'Helper is off. Tap to turn it on') + '</button></div></section>' +
       (helperPref() === 'on' ? helperVoiceHtml() : '') +
+      '<div class="actions"><a class="btn" href="#/tiers">Tiers and upgrades</a></div>' +
       (isDM() && !isCodm() ? '<section class="group-box" style="margin-top:20px"><h2>Backup</h2><p class="note" style="margin-top:0">Downloads everything: the wiki, maps and pins, campaigns, characters, shops, crimes, quests, homebrew, the lot, as one file. Keep it somewhere safe. If anything is ever lost, that file puts it all back.</p>' +
         '<div class="actions"><button type="button" class="btn primary" data-act="backup">Download a backup</button></div>' + (ui.lastBackup ? '<p class="note">Last one: ' + esc(ui.lastBackup) + '</p>' : '') + '</section>' : '') + '</div>';
   }
@@ -4337,18 +4348,37 @@
   function openPlus() {
     closePlus();
     var make = isDM() && !profile.seatCamp;
-    var item = function (go, title, sub, off) {
-      return '<button type="button" class="plus-item"' + (off ? ' disabled' : ' data-act="plus-go" data-go="' + go + '"') + '><b>' + title + '</b><span>' + sub + '</span></button>';
+    var item = function (go, title, sub, off, locked) {
+      return '<button type="button" class="plus-item' + (locked ? ' locked' : '') + '"' + (off ? ' disabled' : ' data-act="plus-go" data-go="' + go + '"') + '><b>' + title + '</b><span>' + sub + '</span></button>';
     };
     var el = document.createElement('div'); el.id = 'plus-menu'; el.className = 'plus-back'; el.setAttribute('data-act', 'plus-close');
     el.innerHTML = '<div class="plus-sheet" role="dialog" aria-label="Add a campaign">' +
       item('#/join', 'Join', 'Enter a code from a DM', false) +
       item('', 'Browse', 'Published campaigns · coming soon', true) +
-      item('#/campaign-edit', 'Create', make ? 'Start your own campaign' : '\uD83D\uDD12 Not available at your tier', !make) +
+      item(make ? '#/campaign-edit' : '#/tiers', 'Create', make ? 'Start your own campaign' : '\uD83D\uDD12 Not available at your tier', false, !make) +
       '</div>';
     document.body.appendChild(el);
   }
   window.addEventListener('hashchange', closePlus);
+
+  var TIERS = [
+    ['player', 'Player', 'Free', 'Make characters and play in campaigns you’re invited to.'],
+    ['dm', 'Dungeon Master', 'Base tier', 'Run and publish campaigns in Avarenth, homebrew included.'],
+    ['author', 'Author', 'Base tier', 'Your own world map with short place articles, and a writing outline. See Avarenth.'],
+    ['worldbuilder', 'Worldbuilder', 'Add-on · needs DM or Author', 'Build your own world and give it life: setting and commerce.'],
+    ['cartographer', 'Cartographer', 'Add-on · coming later', 'Deeper maps: provinces, kingdoms and cities.'],
+    ['strategist', 'Strategist', 'Add-on · coming later', 'Build encounters and battle maps.'],
+    ['world', 'Extra world', 'One-time purchase', 'Another world beyond your first. Needs a tier that includes a world.']
+  ];
+  function renderTiers() {
+    $view.innerHTML = '<div class="page narrow"><div><p class="eyebrow">Your account</p><h1 class="page-title">Tiers and upgrades</h1><p class="note" style="margin:6px 0 0">' +
+      (isOwner() ? 'Owner account: every tier is unlocked and you pay nothing.' : 'Upgrades aren’t on sale yet. Prices are still being worked out.') + '</p></div>' +
+      TIERS.map(function (t) {
+        var have = t[0] === 'player' || (t[0] !== 'world' && hasTier(t[0])) || (t[0] === 'world' && isOwner());
+        return '<section class="group-box tier' + (have ? ' tier-have' : '') + '"><div class="tier-top"><h2>' + t[1] + '</h2><span class="tag ' + (have ? 'ok' : 'plain') + '">' + (have ? 'Unlocked' : 'Coming soon') + '</span></div><p class="tier-kind">' + t[2] + '</p><p class="note">' + t[3] + '</p></section>';
+      }).join('') +
+      '<div class="actions"><button type="button" class="btn" data-act="tiers-back">Back to worlds</button></div></div>';
+  }
 
   function renderCampaignEdit(slug) {
     if (!loaded.wiki) { $view.innerHTML = '<div class="page"><div class="empty">Opening the archive…</div></div>'; return; }
@@ -17879,6 +17909,7 @@
     if (/^comm-/.test(act)) { var csh = shopById(el.getAttribute('data-shop')); if (!csh) return; if (act === 'comm-order') commissionOrder(csh); else if (act === 'comm-collect') commissionCollect(csh, num(el.getAttribute('data-i'), -1)); else if (act === 'comm-cancel') commissionCancel(csh, num(el.getAttribute('data-i'), -1)); return; }
     switch (act) {
       case 'camp-plus': openPlus(); break;
+      case 'tiers-back': go('#/wiki'); pickerOpen(); break;
       case 'plus-close': if (e.target === el) closePlus(); break;
       case 'plus-go': closePlus(); go(el.getAttribute('data-go')); break;
       case 'codm-area': case 'codm-remove': codmChange(el, act); break;
@@ -21395,14 +21426,17 @@
     var el = document.createElement('div'); el.id = 'picker'; el.className = 'intro picker'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Choose a world');
     el.innerHTML = '<p class="pk-brand">Meridian Worlds</p><div class="pk-car">' +
       '<section class="pk-world" data-i="0"><h2>Avarenth</h2><p>The Canon World</p><canvas class="pk-globe" aria-hidden="true"></canvas><button type="button" class="btn primary" data-pk="open">Open Avarenth</button></section>' +
-      '<section class="pk-world" data-i="1"><h2>Create New</h2><p>Your Own Personal World</p><div class="pk-globe pk-blank" aria-hidden="true"></div><button type="button" class="btn" disabled>Coming soon</button></section></div>' +
+      '<section class="pk-world" data-i="1"><h2>Create New</h2><p>Your Own Personal World</p><div class="pk-globe pk-blank" aria-hidden="true"></div>' +
+        (hasWorldSlot() ? '<button type="button" class="btn" disabled>Coming soon</button>' : '<button type="button" class="btn pk-locked" data-pk="tiers">\uD83D\uDD12 Not available at your tier</button>') + '</section>' +
+      '<section class="pk-world" data-i="2"><h2>Add World</h2><p>One More of Your Own</p><div class="pk-globe pk-blank" aria-hidden="true"></div>' +
+        (isOwner() ? '<button type="button" class="btn" disabled>Coming soon</button>' : '<button type="button" class="btn pk-locked" data-pk="tiers">\uD83D\uDD12 Add world</button>') + '</section></div>' +
       '<div class="pk-nav"><button type="button" class="btn quiet" data-pk="prev" aria-label="Previous world">&#8249;</button><button type="button" class="btn quiet" disabled>Browse · soon</button><button type="button" class="btn quiet" data-pk="next" aria-label="Next world">&#8250;</button></div>';
     document.body.appendChild(el);
     addStars(el);
     frontInert(true);
     var page = 0, x0 = null, swiped = false, leaving = false, car = el.querySelector('.pk-car');
     function show(n) {
-      page = Math.max(0, Math.min(1, n));
+      page = Math.max(0, Math.min(2, n));
       el.querySelectorAll('.pk-world').forEach(function (s) {
         var off = Number(s.getAttribute('data-i')) - page;
         s.style.transform = 'translateX(' + off * 68 + '%) scale(' + (off ? 0.72 : 1) + ')';
@@ -21410,7 +21444,7 @@
         s.querySelector('button').tabIndex = off ? -1 : 0;
       });
       el.querySelector('[data-pk="prev"]').disabled = page === 0;
-      el.querySelector('[data-pk="next"]').disabled = page === 1;
+      el.querySelector('[data-pk="next"]').disabled = page === 2;
     }
     car.addEventListener('pointerdown', function (e) { x0 = e.clientX; swiped = false; });
     car.addEventListener('pointerup', function (e) { if (x0 === null) return; var d = e.clientX - x0; x0 = null; if (Math.abs(d) > 40) { swiped = true; show(page + (d < 0 ? 1 : -1)); setTimeout(function () { swiped = false; }, 60); } });
@@ -21424,6 +21458,7 @@
       var a = b.getAttribute('data-pk');
       if (a === 'prev') return show(page - 1);
       if (a === 'next') return show(page + 1);
+      if (a === 'tiers') { pickerClose(); return go('#/tiers'); }
       leaving = true; writeLocal('av-world', 'avarenth');
       if (parseRoute().name !== 'wiki') go('#/wiki');
       el.classList.add('out', 'enter');

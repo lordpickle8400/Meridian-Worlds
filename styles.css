@@ -1771,3 +1771,13 @@ button.camp-add { background: none; padding: 0; cursor: pointer; font-family: in
 .codm-row .rs-track { flex: none; }
 .codm-row[aria-checked="true"] .rs-track { background: #d9a94e; }
 .codm-row[aria-checked="true"] .rs-knob { transform: translateX(16px); background: #17181d; }
+
+/* Tiers page and locked worlds */
+.pk-locked { opacity: .55; }
+.pk-world.side .pk-blank { filter: grayscale(.4); }
+.plus-item.locked { opacity: .55; }
+.tier { margin-bottom: 12px; }
+.tier-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.tier-top h2 { margin: 0; }
+.tier-kind { margin: 4px 0; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; opacity: .7; }
+.tier-have { border-color: #d9a94e; }
