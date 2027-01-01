@@ -3645,10 +3645,10 @@
     document.body.classList.toggle('no-bar', on && r.name === 'account');
   }
   // Two headers: the world's (lore, globe, rules, spells) and the campaign's (map, party, shops and the rest).
-  var WORLD_ROUTES = { wiki: 1, rules: 1, spells: 1, 'spell-new': 1, 'spell-edit': 1, homebrew: 1, customize: 1, join: 1, 'campaign-edit': 1, monsters: 1 };
-  var WORLD_TABS = [['wiki', 'World', '#/wiki'], ['globe', 'Globe', '#/map/world'], ['rules', 'Rules', '#/rules'], ['spells', 'Spells', '#/spells'], ['homebrew', 'Homebrew', '#/homebrew']];
+  var WORLD_ROUTES = { wiki: 1, rules: 1, spells: 1, 'spell-new': 1, 'spell-edit': 1, homebrew: 1, customize: 1, join: 1, 'campaign-edit': 1, monsters: 1, community: 1 };
+  var WORLD_TABS = [['wiki', 'World', '#/wiki'], ['globe', 'Globe', '#/map/world'], ['rules', 'Rules', '#/rules'], ['spells', 'Spells', '#/spells'], ['homebrew', 'Homebrew', '#/homebrew'], ['community', 'Community', '#/community']];
   // Accounts with no campaign: the base world, plus their own characters. No homebrew, no campaign tabs.
-  var BOOK_TABS = [['wiki', 'World', '#/wiki'], ['globe', 'Globe', '#/map/world'], ['rules', 'Rules', '#/rules'], ['spells', 'Spells', '#/spells'], ['characters', 'Characters', '#/characters']];
+  var BOOK_TABS = [['wiki', 'World', '#/wiki'], ['globe', 'Globe', '#/map/world'], ['rules', 'Rules', '#/rules'], ['spells', 'Spells', '#/spells'], ['characters', 'Characters', '#/characters'], ['community', 'Community', '#/community']];
   function headerLevel(r) {
     if (WORLD_ROUTES[r.name]) return 'world';
     if (r.name === 'map' && r.arg === 'world') return 'world';
@@ -3679,7 +3679,7 @@
     }
     if (session && profile && !isMember() && loaded.wiki) {
       $barRight.innerHTML = '<a class="icon-btn" href="#/account" aria-label="Account">' + USER_ICON + '</a>';
-      var bcur = { map: 'globe', rules: 'rules', spells: 'spells', characters: 'characters', c: 'characters', build: 'characters', 'level-up': 'characters', multiclass: 'characters' }[r.name] || 'wiki';
+      var bcur = { community: 'community', map: 'globe', rules: 'rules', spells: 'spells', characters: 'characters', c: 'characters', build: 'characters', 'level-up': 'characters', multiclass: 'characters' }[r.name] || 'wiki';
       $tabs.innerHTML = BOOK_TABS.map(function (t) { return '<a href="' + t[2] + '"' + (bcur === t[0] ? ' aria-current="page"' : '') + '>' + t[1] + '</a>'; }).join('');
       $tabs.hidden = false;
       return;
@@ -3716,6 +3716,7 @@
         case 'multiclass': return renderMulticlass(pr.arg);
         case 'join': return renderJoin(pr.arg);
         case 'tiers': return renderTiers();
+        case 'community': return renderCommunity(pr.arg);
         case 'account': return renderAccount();
         default: return renderHome();
       }
@@ -3745,6 +3746,7 @@
       case 'rules': return renderRules(r.arg);
       case 'join': return renderJoin(r.arg);
       case 'tiers': return renderTiers();
+      case 'community': return renderCommunity(r.arg);
       case 'party': return renderParty(r.arg);
       case 'supplies': return renderSupplies();
       case 'wiki': return renderHome();
@@ -3805,6 +3807,7 @@
       case 'multiclass': return renderMulticlass(r.arg);
       case 'join': return renderJoin(r.arg);
       case 'tiers': return renderTiers();
+      case 'community': return renderCommunity(r.arg);
       case 'rules': return renderRules(r.arg);
       case 'spells': return renderSpells();
       case 'party': return renderCharacters();
@@ -4099,6 +4102,119 @@
   }
   window.addEventListener('hashchange', helpCommit);
   window.addEventListener('pagehide', helpCommit);
+  /* ================= Community: open chat and the looking-for-table board ================= */
+  var COM = { board: 'chat', data: {}, draft: {}, open: null, arm: null, timer: 0, busy: false };
+  function comCamps() {
+    return (campaigns || []).filter(function (c) {
+      return c.status !== 'finished' && (profile.role === 'dm' || (memberships || []).some(function (m) { return m.campaign_id === c.id && m.user_id === uid() && m.role === 'dm'; }));
+    });
+  }
+  function comTime(at) {
+    var d = new Date(at), today = new Date().toDateString() === d.toDateString();
+    return d.toLocaleString([], today ? { hour: 'numeric', minute: '2-digit' } : { month: 'short', day: 'numeric' });
+  }
+  function comBtn(act, p, label) {
+    var armed = COM.arm === act + p.id;
+    return '<button type="button" class="com-act" data-act="' + act + '" data-id="' + p.id + '"' + (p.user ? ' data-user="' + esc(p.user) + '"' : '') + '>' + (armed ? 'Tap again to ' + label.toLowerCase() : label) + '</button>';
+  }
+  function comPost(p, board) {
+    var tag = '<span class="com-tag" data-tag="' + esc(p.tag) + '">' + esc(p.tag) + '</span>', open = COM.open === p.id;
+    var acts = (p.mine ? comBtn('com-delete', p, 'Delete') : comBtn('com-report', p, 'Report')) +
+      (COM.data[board].owner && !p.mine ? comBtn('com-delete', p, 'Delete') + comBtn('com-ban', p, 'Ban') : '') +
+      (COM.data[board].owner && p.hidden ? comBtn('com-restore', p, 'Restore') : '');
+    var join = board === 'table' && p.campaign && !p.mine ? (p.joined ? '<p class="note">You’re in ' + esc(p.campaign) + '</p>' : p.asked ? '<p class="note">Asked to join ' + esc(p.campaign) + '. Waiting for the DM.</p>' :
+      '<button type="button" class="btn small primary" data-act="com-join" data-id="' + p.id + '">Ask to join ' + esc(p.campaign) + '</button>') : '';
+    return '<div class="com-post' + (p.mine ? ' mine' : '') + (board === 'table' ? ' listing' : '') + '">' +
+      '<button type="button" class="com-body" data-act="com-open" data-id="' + p.id + '" aria-expanded="' + open + '">' +
+      '<span class="com-head"><b>' + esc(p.name) + '</b>' + tag + '<time>' + esc(comTime(p.at)) + '</time></span>' +
+      (board === 'table' ? '<span class="com-want">' + (p.want === 'players' ? 'Looking for players' : 'Looking for a table') + (p.when ? ' · ' + esc(p.when) : '') + '</span>' : '') +
+      '<span class="com-text">' + esc(p.body) + '</span>' + (p.hidden ? '<span class="com-hidden">Hidden after reports. Waiting for review.</span>' : '') + '</button>' +
+      join + (open ? '<div class="com-acts">' + acts + '</div>' : '') + '</div>';
+  }
+  function comListHtml() {
+    var b = COM.board, d = COM.data[b];
+    if (!d) return '<div class="empty">Opening the tavern…</div>';
+    if (d.error) return '<div class="empty">The community isn’t reachable right now.</div>';
+    var posts = b === 'chat' ? d.posts.slice().reverse() : d.posts;
+    var bans = d.owner && d.bans.length ? '<div class="com-bans"><p class="note">Banned</p>' + d.bans.map(function (x) { return '<button type="button" class="com-act" data-act="com-unban" data-user="' + esc(x.user) + '">Let ' + esc(x.name) + ' back in</button>'; }).join('') + '</div>' : '';
+    return (posts.length ? posts.map(function (p) { return comPost(p, b); }).join('') : '<div class="empty">' + (b === 'chat' ? 'Nobody has said anything yet. Go first.' : 'No listings yet.') + '</div>') + bans;
+  }
+  function comFormHtml() {
+    var b = COM.board, d = COM.data[b], v = COM.draft;
+    if (d && d.banned) return '<p class="note">You can read, but you can’t post in the community.</p>';
+    if (b === 'chat') return '<form class="com-say" id="com-form" novalidate><label class="sr" for="com-text">Message</label><input type="text" id="com-text" data-com="chat" maxlength="500" autocomplete="off" placeholder="Say something…" value="' + esc(v.chat || '') + '"><button type="submit" class="btn primary">Send</button></form>';
+    var camps = comCamps(), want = v.want || 'table';
+    var opt = function (val, label, cur) { return '<option value="' + esc(val) + '"' + (cur === val ? ' selected' : '') + '>' + esc(label) + '</option>'; };
+    return '<details class="com-new"' + (v.openForm ? ' open' : '') + '><summary>Post a listing</summary><form class="form" id="com-form" novalidate>' +
+      '<div class="field"><label for="com-want">I’m looking for</label><select id="com-want" data-com="want">' + opt('table', 'A table to play at', want) + opt('players', 'Players for my table', want) + '</select></div>' +
+      '<div class="field"><label for="com-when">When and how</label><input type="text" id="com-when" data-com="when" maxlength="120" placeholder="Fridays 7pm Mountain, online" value="' + esc(v.when || '') + '"></div>' +
+      '<div class="field"><label for="com-text">Details</label><textarea id="com-text" data-com="table" maxlength="600" rows="3">' + esc(v.table || '') + '</textarea></div>' +
+      (want === 'players' && camps.length ? '<div class="field"><label for="com-camp">Let people ask to join</label><select id="com-camp" data-com="camp">' + opt('', 'No campaign attached', v.camp || '') + camps.map(function (c) { return opt(c.id, c.name, v.camp || ''); }).join('') + '</select></div>' : '') +
+      '<p class="note">One listing each; a new one replaces your old one. It stays up 30 days.</p><div class="actions"><button type="submit" class="btn primary">Post it</button></div></form></details>';
+  }
+  function comPaint() {
+    var el = document.getElementById('com-list'); if (!el) return;
+    var html = comListHtml();
+    if (el.getAttribute('data-html') === html) return;
+    var down = COM.board === 'chat' && (!el.getAttribute('data-seen') || window.innerHeight + window.scrollY >= document.body.scrollHeight - 120);
+    el.innerHTML = html; el.setAttribute('data-html', html);
+    if (COM.data[COM.board]) { el.setAttribute('data-seen', '1'); if (down) window.scrollTo(0, document.body.scrollHeight); }
+  }
+  function comLoad() {
+    var b = COM.board;
+    return sb.rpc('community_list', { k: b }).then(function (r) {
+      COM.data[b] = r.error || !r.data || !Array.isArray(r.data.posts) ? { error: true, posts: [], bans: [] } : r.data;
+      comPaint();
+    }).catch(function () { });
+  }
+  function comTick() {
+    clearTimeout(COM.timer);
+    if (parseRoute().name !== 'community') return;
+    (document.visibilityState === 'visible' ? comLoad() : Promise.resolve()).then(function () { clearTimeout(COM.timer); COM.timer = setTimeout(comTick, 8000); });
+  }
+  function renderCommunity(arg) {
+    document.body.classList.remove('atlas-mode');
+    COM.board = arg === 'table' ? 'table' : 'chat';
+    var pill = function (k, label) { return '<a class="pill" href="#/community' + (k === 'table' ? '/table' : '') + '"' + (COM.board === k ? ' aria-current="page"' : '') + '>' + label + '</a>'; };
+    $view.innerHTML = '<div class="page narrow com"><div><p class="eyebrow">Everyone</p><h1 class="page-title">Community</h1></div><div class="pill-row">' + pill('chat', 'Chat') + pill('table', 'Looking for a table') + '</div>' +
+      helpNote('community', 'Everyone with an account can read and post here. Be decent, and don’t post your address or phone number. Tap a message to report it; three reports hide it.') +
+      (COM.board === 'table' ? comFormHtml() : '') + '<div id="com-list" class="com-list"></div>' + (COM.board === 'chat' ? comFormHtml() : '') + '</div>';
+    comPaint(); comTick();
+  }
+  function comSend() {
+    var b = COM.board, v = COM.draft, text = String(v[b] || '').trim();
+    if (!text) return toast('Write something first');
+    if (COM.busy) return;
+    COM.busy = true;
+    var args = b === 'chat' ? { k: 'chat', body: text } : { k: 'table', body: text, want: v.want || 'table', when_text: v.when || '', camp: v.want === 'players' && v.camp ? v.camp : null };
+    sb.rpc('community_post', args).then(function (r) {
+      COM.busy = false;
+      if (r.error || (r.data && r.data.error)) return toast((r.data && r.data.error) || 'Could not send that. Try again.');
+      v[b] = ''; v.openForm = false;
+      var el = document.getElementById('com-list'); if (el) el.removeAttribute('data-seen');
+      if (b === 'table') render(); else { var i = document.getElementById('com-text'); if (i) i.value = ''; }
+      comLoad();
+    }).catch(function (e) { COM.busy = false; fail(e); });
+  }
+  function comAct(el, act) {
+    var id = Number(el.getAttribute('data-id')), user = el.getAttribute('data-user');
+    if (act === 'com-open') { COM.open = COM.open === id ? null : id; COM.arm = null; return comPaint(); }
+    var done = function (msg) { return function (r) { if (r.error || (r.data && r.data.error)) return toast((r.data && r.data.error) || 'That didn’t work. Try again.'); if (msg) toast(typeof msg === 'function' ? msg(r.data) : msg); COM.arm = null; return comLoad(); }; };
+    if (act === 'com-join') return sb.rpc('community_join', { post: id }).then(done(function (d) { return d && d.member ? 'You’re already in' : 'Asked to join. Waiting for the DM.'; })).then(function () { return loadRequests(); });
+    if (act === 'com-restore') return sb.rpc('community_restore', { post: id }).then(done('Back up'));
+    if (act === 'com-unban') return sb.rpc('community_ban', { who: user, banned: false }).then(done('Let back in'));
+    if (COM.arm !== act + id) { COM.arm = act + id; return comPaint(); }
+    if (act === 'com-report') return sb.rpc('community_report', { post: id }).then(done('Reported'));
+    if (act === 'com-delete') return sb.rpc('community_delete', { post: id }).then(done('Deleted'));
+    if (act === 'com-ban') return sb.rpc('community_ban', { who: user, banned: true }).then(done('Banned, and their posts removed'));
+  }
+  document.addEventListener('input', function (e) {
+    var k = e.target && e.target.getAttribute && e.target.getAttribute('data-com');
+    if (!k) return;
+    COM.draft[k] = e.target.value;
+    if (COM.board === 'table') COM.draft.openForm = true;
+    if (k === 'want') render();
+  });
   /* ================= Support: tickets for fixes and ideas ================= */
   var tickets = null, ticketVotes = [];
   var TK_KIND = { bug: ['Broken', 'Broken'], qol: ['Make it easier', 'Easier'], idea: ['New idea', 'Idea'] };
@@ -17994,6 +18110,7 @@
     if (/^comm-/.test(act)) { var csh = shopById(el.getAttribute('data-shop')); if (!csh) return; if (act === 'comm-order') commissionOrder(csh); else if (act === 'comm-collect') commissionCollect(csh, num(el.getAttribute('data-i'), -1)); else if (act === 'comm-cancel') commissionCancel(csh, num(el.getAttribute('data-i'), -1)); return; }
     switch (act) {
       case 'camp-plus': openPlus(); break;
+      case 'com-open': case 'com-report': case 'com-delete': case 'com-restore': case 'com-ban': case 'com-unban': case 'com-join': comAct(el, act); break;
       case 'tiers-back': go('#/wiki'); pickerOpen(); break;
       case 'plus-close': if (e.target === el) closePlus(); break;
       case 'plus-go': closePlus(); go(el.getAttribute('data-go')); break;
@@ -19114,6 +19231,7 @@
     var f = e.target, c = currentChar();
     switch (f.id) {
       case 'auth-form': return submitAuth();
+      case 'com-form': return comSend(f);
       case 'ticket-form': return submitTicket();
       case 'edit-form': return saveEdit(f);
       case 'builder-form': return saveBuilder();
