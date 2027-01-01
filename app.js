@@ -3157,7 +3157,21 @@
   function isDM() { return realDM() && !asPlayer; }
   function roleBtnHtml() {
     if (!realDM() || isTable()) return '';
+    var rt = parseRoute(), here = rt.name === 'campaign' ? campaignBySlug(rt.arg) : null;
+    if (here && !asPlayer && seatOf(here) === 'player') return '';
     return '<button type="button" class="role-sw' + (asPlayer ? ' on' : '') + '" role="switch" data-act="view-as" aria-checked="' + asPlayer + '" aria-label="Player view" title="' + (asPlayer ? 'Showing the player screen. Tap to go back to DM.' : 'Show the player screen') + '"><span class="rs-lbl">Player</span><span class="rs-track"><span class="rs-knob"></span></span></button>';
+  }
+  // Which seat this person holds in one campaign. The world's owner is DM everywhere.
+  function seatOf(c) {
+    if (asPlayer || !profile) return 'player';
+    if (profile.role === 'dm') return 'dm';
+    var m = memberships.filter(function (x) { return x.campaign_id === c.id && x.user_id === uid(); })[0];
+    if (m) return m.role || 'player';
+    return isCodm() ? 'codm' : 'player';
+  }
+  function seatTag(c) {
+    var s = seatOf(c);
+    return '<i class="seat seat-' + s + '">' + (s === 'dm' ? 'DM' : s === 'codm' ? 'CO-DM' : 'PLAYER') + '</i>';
   }
   function isMember() { return realDM() || (!!profile && profile.role === 'player'); }
   function dmView() { return isDM() && preview === 'dm'; }
@@ -3338,7 +3352,7 @@
       sb.from('templates').select('id, name, blurb, sidebar, sections, dm, roles, kinds').order('name'),
       sb.from('settings').select('look').eq('id', 1).maybeSingle(),
       sb.from('campaigns').select('id, slug, name, summary, status, start_level, created_at, icon, item_keeper').order('created_at'),
-      sb.from('campaign_members').select('campaign_id, user_id')
+      sb.from('campaign_members').select('campaign_id, user_id, role, perms')
     ];
     if (isDM()) {
       jobs.push(sb.from('article_secrets').select('article_id, dm, dm_notes'));
@@ -3642,7 +3656,7 @@
       case 'multiclass': return renderMulticlass(r.arg);
       case 'members': return renderMembers();
       case 'rules': return renderRules(r.arg);
-      case 'join': location.replace('#/party'); return;
+      case 'join': return renderJoin(r.arg);
       case 'party': return renderParty(r.arg);
       case 'supplies': return renderSupplies();
       case 'wiki': return renderHome();
@@ -4223,11 +4237,11 @@
     var world = all.filter(function (a) { return !a.campaign_id; });
     // Campaigns come first: a round emblem with the campaign's name under it.
     var camps = myCampaigns().slice().sort(function (a, b) { return (a.status === 'finished') - (b.status === 'finished'); });
-    html += '<section class="block camps-row"><h2 class="sec-title">Campaigns<small><a class="camp-add" href="' + (isDM() ? '#/campaign-edit' : '#/join') + '" aria-label="' + (isDM() ? 'New campaign' : 'Join a campaign') + '" title="' + (isDM() ? 'New campaign' : 'Join a campaign') + '">+</a></small></h2>';
+    html += '<section class="block camps-row"><h2 class="sec-title">Campaigns<small><button type="button" class="camp-add" data-act="camp-plus" aria-label="Add a campaign" title="Add a campaign">+</button></small></h2>';
     var waiting = isDM() ? [] : myRequests();
     if (camps.length || waiting.length) {
       html += '<div class="camps">' + camps.map(function (c) {
-        return '<button type="button" class="camp-btn" data-act="open-camp" data-id="' + esc(c.id) + '"' + (c.status === 'finished' ? ' data-done="1"' : '') + '>' + campEmblem(c) + '<span class="camp-name">' + esc(c.name) + '</span></button>';
+        return '<button type="button" class="camp-btn" data-act="open-camp" data-id="' + esc(c.id) + '"' + (c.status === 'finished' ? ' data-done="1"' : '') + '>' + '<span class="seat-wrap">' + campEmblem(c) + seatTag(c) + '</span><span class="camp-name">' + esc(c.name) + '</span></button>';
       }).join('') + waiting.map(function (x) {
         return '<div class="camp-btn camp-wait">' + campEmblem({ name: x.campaign_name }) + '<span class="camp-name">' + esc(x.campaign_name) + '<br><small>Waiting for DM</small></span></div>';
       }).join('') + '</div>';
@@ -4292,6 +4306,23 @@
     $view.innerHTML = html;
   }
 
+  function closePlus() { var el = document.getElementById('plus-menu'); if (el) el.remove(); }
+  function openPlus() {
+    closePlus();
+    var make = isDM();
+    var item = function (go, title, sub, off) {
+      return '<button type="button" class="plus-item"' + (off ? ' disabled' : ' data-act="plus-go" data-go="' + go + '"') + '><b>' + title + '</b><span>' + sub + '</span></button>';
+    };
+    var el = document.createElement('div'); el.id = 'plus-menu'; el.className = 'plus-back'; el.setAttribute('data-act', 'plus-close');
+    el.innerHTML = '<div class="plus-sheet" role="dialog" aria-label="Add a campaign">' +
+      item('#/join', 'Join', 'Enter a code from a DM', false) +
+      item('', 'Browse', 'Published campaigns · coming soon', true) +
+      item('#/campaign-edit', 'Create', make ? 'Start your own campaign' : '\uD83D\uDD12 Not available at your tier', !make) +
+      '</div>';
+    document.body.appendChild(el);
+  }
+  window.addEventListener('hashchange', closePlus);
+
   function renderCampaignEdit(slug) {
     if (!loaded.wiki) { $view.innerHTML = '<div class="page"><div class="empty">Opening the archive…</div></div>'; return; }
     var camp = slug ? campaignBySlug(slug) : null;
@@ -4328,7 +4359,7 @@
     write.then(function (r) {
       if (r.error) throw r.error;
       var cid = r.data.id, cslug = r.data.slug;
-      if (!id) return sb.from('campaign_members').insert({ campaign_id: cid, user_id: uid() }).then(function () { return cslug; });
+      if (!id) return sb.from('campaign_members').insert({ campaign_id: cid, user_id: uid(), role: isCodm() ? 'codm' : 'dm' }).then(function () { return cslug; });
       return cslug;
     }).then(function (cslug) {
       return loadWiki().then(function () { toast('Saved'); go('#/campaign/' + encodeURIComponent(cslug)); });
@@ -4645,6 +4676,44 @@
   }
 
   /* ================= Players (DM) ================= */
+  var CODM_AREAS = [['secrets', 'Secrets', 'DM notes and hidden details'], ['world', 'World', 'Articles, maps, places'], ['table', 'Table', 'Characters, quests, combat, travel'], ['economy', 'Economy', 'Shops, holdings, crimes'], ['people', 'People', 'Join requests, codes, the campaign itself']];
+  function codmHtml() {
+    var seats = memberships.filter(function (m) { return m.role === 'codm'; });
+    var body = seats.map(function (m) {
+      var who = members.filter(function (x) { return x.id === m.user_id; })[0] || {}, camp = campaignById(m.campaign_id);
+      if (!camp) return '';
+      var ids = ' data-camp="' + esc(m.campaign_id) + '" data-user="' + esc(m.user_id) + '"';
+      return '<div class="group-box codm-box"><div class="codm-top"><div><b>' + esc(who.display_name || 'Unnamed') + '</b><span>' + esc(camp.name) + '</span></div>' +
+        '<button type="button" class="btn small quiet" data-act="codm-remove"' + ids + '>' + (ui.pendingDelete === 'codm' + m.campaign_id + m.user_id ? 'Tap again to remove' : 'Remove') + '</button></div>' +
+        CODM_AREAS.map(function (a) {
+          var on = !m.perms || m.perms[a[0]] !== false;
+          return '<button type="button" class="codm-row" role="switch" aria-checked="' + on + '" data-act="codm-area" data-area="' + a[0] + '"' + ids + '><span><b>' + a[1] + '</b><small>' + a[2] + '</small></span><span class="rs-track"><span class="rs-knob"></span></span></button>';
+        }).join('') + '</div>';
+    }).join('');
+    return '<section class="block"><h2 class="sec-title">Co-DMs<small>' + seats.length + '</small></h2>' + (body || '<div class="empty">No co-DMs yet.</div>') + '</section>';
+  }
+  function codmChange(el, act) {
+    var cid = el.getAttribute('data-camp'), who = el.getAttribute('data-user');
+    var m = memberships.filter(function (x) { return x.campaign_id === cid && x.user_id === who; })[0];
+    if (!m) return;
+    var req;
+    if (act === 'codm-remove') {
+      var key = 'codm' + cid + who;
+      if (ui.pendingDelete !== key) { ui.pendingDelete = key; renderMembers(); return; }
+      ui.pendingDelete = null;
+      req = sb.rpc('remove_member', { cid: cid, who: who });
+    } else {
+      var perms = Object.assign({}, m.perms || {}), area = el.getAttribute('data-area');
+      perms[area] = perms[area] === false;
+      el.disabled = true;
+      req = sb.rpc('set_codm_perms', { cid: cid, who: who, new_perms: perms });
+    }
+    req.then(function (r) {
+      if (r.error) { el.disabled = false; return fail(r.error, 'Could not change the co-DM.'); }
+      if (act === 'codm-remove') memberships.splice(memberships.indexOf(m), 1); else m.perms = perms;
+      renderMembers();
+    });
+  }
   function renderMembers() {
     if (!loaded.members) { loadMembers().then(render).catch(function (e) { fail(e); }); $view.innerHTML = '<div class="page"><div class="empty">Loading players…</div></div>'; return; }
     var pending = members.filter(function (m) { return m.role === 'pending'; });
@@ -4670,7 +4739,8 @@
     html += '<section class="block"><h2 class="sec-title">Waiting for approval<small>' + pending.length + '</small></h2>' + (pending.length ? '<div class="tbl">' + pending.map(row).join('') + '</div>' : '<div class="empty">Nobody is waiting right now.</div>') + '</section>';
     html += '<section class="block"><h2 class="sec-title">At the table</h2><div class="tbl">' + rest.map(row).join('') + '</div></section>';
     var testFirst = campaigns.slice().sort(function (a, b) { return /test/i.test(b.name) - /test/i.test(a.name); });
-    html += '<section class="block"><h2 class="sec-title">Co-DM</h2><div class="group-box"><p class="note" style="margin-top:0">A link for one new account. It gets full DM control of the campaign you pick, can’t delete anything, and can’t see your other campaigns. It works once and lasts 7 days. Making a new link cancels the old one.</p>' +
+    html += codmHtml();
+    html += '<section class="block"><h2 class="sec-title">Invite a co-DM</h2><div class="group-box"><p class="note" style="margin-top:0">A link for one new account. It gets DM control of the campaign you pick (you can switch parts off above), can’t delete anything, and can’t see your other campaigns. It works once and lasts 7 days. Making a new link cancels the old one.</p>' +
       '<div class="field"><label for="codm-camp">Campaign</label><select class="input" id="codm-camp">' + testFirst.map(function (c) { return '<option value="' + esc(c.id) + '">' + esc(c.name) + '</option>'; }).join('') + '</select></div>' +
       '<div class="actions"><button type="button" class="btn primary" data-act="codm-invite">Make invite link</button></div>' +
       (ui.codmLink ? '<div class="field"><label for="codm-link">Send this</label><input type="text" class="input" id="codm-link" readonly value="' + esc(ui.codmLink) + '" onfocus="this.select()"></div>' : '') + '</div></section>';
@@ -17781,6 +17851,10 @@
     if (act === 'hunt-fight') { var hc = el.getAttribute('data-camp'), hn = ((travel[hc] || {}).notices || []).filter(function (x) { return x.id === el.getAttribute('data-id'); })[0]; if (hn) { ui.pendingFight = hn.group; location.hash = '#/combat'; } return; }
     if (/^comm-/.test(act)) { var csh = shopById(el.getAttribute('data-shop')); if (!csh) return; if (act === 'comm-order') commissionOrder(csh); else if (act === 'comm-collect') commissionCollect(csh, num(el.getAttribute('data-i'), -1)); else if (act === 'comm-cancel') commissionCancel(csh, num(el.getAttribute('data-i'), -1)); return; }
     switch (act) {
+      case 'camp-plus': openPlus(); break;
+      case 'plus-close': if (e.target === el) closePlus(); break;
+      case 'plus-go': closePlus(); go(el.getAttribute('data-go')); break;
+      case 'codm-area': case 'codm-remove': codmChange(el, act); break;
       case 'signout': sb.auth.signOut(); break;
       case 'recheck': loadProfile().then(function () { if (isMember()) return loadAll().then(startLive); return loadRequests(); }).then(render).catch(function (err) { fail(err); }); break;
       case 'authmode': ui.authMode = el.getAttribute('data-mode'); renderAuth(); break;

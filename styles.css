@@ -1750,3 +1750,24 @@ body:has(.m-sheet) .sheet-fab, body:has(.m-sheet) #helper, body:has(#tp-label) .
 /* The globe reaches the bottom of the screen, so a tapped kingdom's sheet sits flush with no dead strip under it. */
 body.atlas-mode #view:has(.atlas.is-globe) { padding-bottom: 0; }
 @media (max-width: 899px) { body:has(.atlas.is-globe .at-panel:not([hidden])) .sheet-fab, body:has(.atlas.is-globe .at-panel:not([hidden])) #helper { display: none; } }
+
+/* Campaign seats, the + menu, co-DM switches */
+button.camp-add { background: none; padding: 0; cursor: pointer; font-family: inherit; }
+.seat-wrap { position: relative; display: inline-flex; flex-direction: column; align-items: center; margin-bottom: 4px; }
+.seat { position: absolute; bottom: -8px; left: 50%; transform: translateX(-50%); white-space: nowrap; font: 700 10px/13px system-ui, sans-serif; letter-spacing: 1px; padding: 2px 8px; border-radius: 9px; color: #14120e; background: #d9a94e; }
+.seat-player { background: #8fa6c8; }
+.plus-back { position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,.6); display: flex; align-items: flex-end; justify-content: center; }
+.plus-sheet { width: 100%; max-width: 520px; background: #17150f; border-top: 1px solid #d9a94e; border-radius: 16px 16px 0 0; padding: 10px 14px calc(18px + env(safe-area-inset-bottom)); }
+.plus-item { display: block; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--soft); color: inherit; font: inherit; padding: 14px 4px; cursor: pointer; }
+.plus-item:last-child { border-bottom: 0; }
+.plus-item b { display: block; color: #d9a94e; font-size: 17px; }
+.plus-item span { font-size: 13px; opacity: .75; }
+.plus-item:disabled { opacity: .45; cursor: default; }
+.codm-box { margin-bottom: 12px; }
+.codm-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 6px; }
+.codm-top span { display: block; font-size: 12px; opacity: .7; }
+.codm-row { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 12px; min-height: 48px; background: none; border: 0; border-top: 1px solid var(--soft); color: inherit; font: inherit; text-align: left; padding: 6px 0; cursor: pointer; }
+.codm-row small { display: block; font-size: 12px; opacity: .7; }
+.codm-row .rs-track { flex: none; }
+.codm-row[aria-checked="true"] .rs-track { background: #d9a94e; }
+.codm-row[aria-checked="true"] .rs-knob { transform: translateX(16px); background: #17181d; }
