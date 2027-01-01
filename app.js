@@ -3122,7 +3122,7 @@
   var characters = [];
   var members = [];
   var campaigns = [];
-  var memberships = [], allCamps = [];
+  var memberships = [], allCamps = [], graves = [];
   var pins = {};
   var requests = [];   // campaign join requests: the DM sees all, a player sees their own
   var crimes = [];
@@ -3420,8 +3420,11 @@
   function loadCharacters() {
     return sb.from('characters').select('id, owner_id, name, sheet, ddb_url, campaign_id, updated_at').order('name').then(function (r) {
       if (r.error) throw r.error;
-      characters = r.data || [];
-      if (profile.seatCamp) characters = characters.filter(function (c) { return c.campaign_id === profile.seatCamp; });
+      var all = r.data || [];
+      if (profile.seatCamp) all = all.filter(function (c) { return c.campaign_id === profile.seatCamp; });
+      // The graveyard is kept apart, so the dead never show up in a party or count against a slot.
+      characters = all.filter(function (c) { return !(c.sheet && c.sheet.grave); });
+      graves = all.filter(function (c) { return c.sheet && c.sheet.grave; });
       loaded.chars = true;
     });
   }
@@ -3457,6 +3460,7 @@
       travelLog = res[1].data || [];
     });
   }
+  function loadPending() { loadSrd(); loadGear(); return Promise.all([loadRequests(), loadTiers(), loadCharacters()]); }
   function loadAll() { return Promise.all([loadTiers(), loadWiki(), loadCharacters(), loadMembers(), loadCrimes(), loadMaps(), loadTravel(), loadReputation(), loadHoldings(), loadShops(), loadCustomSubs(), loadHomebrew(), loadRequests(), isDM() ? loadSpells() : null, isDM() ? loadRealm() : null]); }
   function loadRequests() {
     return sb.rpc('join_requests_list').then(function (r) { requests = !r.error && Array.isArray(r.data) ? r.data : []; });
@@ -3667,7 +3671,18 @@
     if (!sb) return renderNoLibrary();
     if (!session) return renderAuth();
     if (!profile) return renderMessage('Setting up your account…', 'This only takes a moment. If it sticks, refresh the page.');
-    if (!isMember()) return renderPending();
+    if (!isMember()) {
+      var pr = parseRoute();
+      switch (pr.name) {
+        case 'characters': return renderCharacters();
+        case 'c': return renderSheet(pr.arg);
+        case 'build': return renderBuild();
+        case 'level-up': return renderLevelUp(pr.arg);
+        case 'multiclass': return renderMulticlass(pr.arg);
+        case 'tiers': return renderTiers();
+        default: return renderPending();
+      }
+    }
     if (!isDM()) return renderPlayer(parseRoute());
     var r = parseRoute();
     if (r.name !== 'map' && r.name !== '') document.body.classList.remove('atlas-mode');
@@ -4026,9 +4041,9 @@
   }
   function renderPending() {
     $view.innerHTML = '<div class="auth"><h1>MERIDIAN<span class="wd">WORLDS</span></h1><p class="eyebrow sub">Almost there</p>' +
-      '<div class="empty">Your account is set up as <b>' + esc(profile.display_name || 'a new player') + '</b>. The DM needs to approve you before the map and your character sheet open up. Once they do, tap Check again.</div>' +
+      '<div class="empty">Your account is set up as <b>' + esc(profile.display_name || 'a new player') + '</b>. You can build and keep characters now. The map and campaigns open once a DM approves you; then tap Check again.</div>' +
       (myRequests().length ? '<p class="note" style="text-align:center">You asked to join ' + myRequests().map(function (x) { return '<b>' + esc(x.campaign_name) + '</b>'; }).join(', ') + '.</p>' : '') +
-      '<div class="actions" style="justify-content:center"><button type="button" class="btn primary" data-act="recheck">Check again</button><button type="button" class="btn" data-act="signout">Sign out</button></div></div>';
+      '<div class="actions" style="justify-content:center"><a class="btn primary" href="#/characters">Your characters</a><button type="button" class="btn" data-act="recheck">Check again</button><button type="button" class="btn" data-act="signout">Sign out</button></div></div>';
   }
   // How-to text: shown in full the first time, then folded behind a small "How this works" button.
   var helpSeen = (function () { try { return JSON.parse(localStorage.getItem('av-help-seen') || '{}') || {}; } catch (e) { return {}; } })(), helpNow = {};
@@ -4867,7 +4882,27 @@
   }
   function mod(score) { return Math.floor((num(score, 10) - 10) / 2); }
   function profBonus(level) { return 2 + Math.floor((Math.max(1, num(level, 1)) - 1) / 4); }
-  function charById(id) { for (var i = 0; i < characters.length; i++) if (characters[i].id === id) return characters[i]; return null; }
+  function charById(id) { var all = characters.concat(graves); for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i]; return null; }
+  var FREE_SLOTS = 6;
+  function slotLimit() { return realDM() || myTiers.indexOf('dm') >= 0 ? Infinity : FREE_SLOTS; }
+  function slotsUsed() { return characters.filter(function (c) { return c.owner_id === uid(); }).length; }
+  function slotsFull() { return slotsUsed() >= slotLimit(); }
+  function slotsFullToast() { toast('All ' + FREE_SLOTS + ' character slots are full. Send one to the graveyard first.'); }
+  function moveGrave(id, toGrave) {
+    var c = charById(id);
+    if (!c) return;
+    if (!toGrave && c.owner_id === uid() && slotsFull()) return slotsFullToast();
+    var sheet = clone(c.sheet || {});
+    if (toGrave) sheet.grave = { at: new Date().toISOString().slice(0, 10) }; else delete sheet.grave;
+    clearTimeout(saveTimers['c' + c.id]);
+    sb.from('characters').update({ sheet: sheet }).eq('id', c.id).then(function (r) {
+      if (r.error) return fail(r.error, 'Could not move them.');
+      c.sheet = sheet;
+      var from = toGrave ? characters : graves;
+      from.splice(from.indexOf(c), 1); (toGrave ? graves : characters).push(c);
+      toast(toGrave ? c.name + ' rests in the graveyard' : c.name + ' is back'); render();
+    });
+  }
   function canEditChar(c) { return !!c && (c.owner_id === uid() || isDM()); }
 
   // Every class a sheet has: the main class (level = total minus the extras) first, then each extra class.
@@ -5064,9 +5099,12 @@
       html += '<form class="form" id="newchar-form" novalidate><div class="field"><label for="nc-name">Character name</label><input type="text" id="nc-name" maxlength="80" placeholder="e.g. Kael Vorn"></div>' +
         '<div class="field"><label for="nc-campaign">Campaign</label><select id="nc-campaign">' + campaignOptions(ui.newCharCampaign || (myCampaigns()[0] || {}).id, true, 'No campaign yet') + '</select></div>' +
         '<div class="actions"><button type="submit" class="btn primary">Create blank sheet</button><button type="button" class="btn" data-act="newchar-cancel">Cancel</button></div></form>';
+    } else if (slotsFull()) {
+      html += '<div class="group-box"><p style="margin-top:0">All ' + FREE_SLOTS + ' slots are full. Send a character to the graveyard to free one. Extra slots are coming soon.</p><div class="actions"><a class="btn" href="#/tiers">Tiers and upgrades</a></div></div>';
     } else {
       html += '<div class="actions"><a class="btn primary" href="#/build">+ Build a character</a><button type="button" class="btn quiet" data-act="newchar">Blank sheet</button>' + (dmView() ? '<a class="btn quiet" href="#/subclasses">Custom subclasses</a>' : '') + '</div>';
     }
+    if (slotLimit() !== Infinity) html += '<p class="note slot-count">' + slotsUsed() + ' of ' + FREE_SLOTS + ' character slots used</p>';
     var groups = myCampaigns().map(function (c) { return { id: c.id, name: c.name + (c.status === 'finished' ? ' (finished)' : '') }; });
     groups.push({ id: null, name: 'No campaign' });
     var any = false;
@@ -5074,9 +5112,15 @@
       var list = characters.filter(function (c) { return (c.campaign_id || null) === g.id || (g.id === null && c.campaign_id && !campaignById(c.campaign_id)); });
       if (!list.length) return;
       any = true;
-      html += '<section class="block"><h2 class="sec-title">' + esc(g.name) + '</h2><div class="list">' + list.map(function (c) { return '<div class="char-line">' + charRow(c, isDM() && c.owner_id !== uid()) + ((c.owner_id === uid() || isDM()) ? '<button type="button" class="btn small danger" data-act="delete-char" data-id="' + esc(c.id) + '" aria-label="Delete ' + esc(c.name) + '">Delete</button>' : '') + '</div>'; }).join('') + '</div></section>';
+      html += '<section class="block"><h2 class="sec-title">' + esc(g.name) + '</h2><div class="list">' + list.map(function (c) { return '<div class="char-line">' + charRow(c, isDM() && c.owner_id !== uid()) + ((c.owner_id === uid() || isDM()) ? '<button type="button" class="btn small quiet" data-act="grave-in" data-id="' + esc(c.id) + '" aria-label="Send ' + esc(c.name) + ' to the graveyard">Graveyard</button>' : '') + '</div>'; }).join('') + '</div></section>';
     });
     if (!any) html += '<div class="empty">No characters yet. Tap “Build a character” and the builder will walk you through it.</div>';
+    if (graves.length) {
+      html += '<section class="block graveyard"><h2 class="sec-title">Graveyard<small>' + graves.length + '</small></h2><div class="list">' + graves.map(function (c) {
+        var mine = c.owner_id === uid() || isDM();
+        return '<div class="grave-line">' + charRow(c, isDM() && c.owner_id !== uid()) + (mine ? '<div class="actions tight"><span class="note">Laid to rest ' + esc(new Date(c.sheet.grave.at + 'T12:00:00').toLocaleDateString()) + '</span><button type="button" class="btn small" data-act="grave-out" data-id="' + esc(c.id) + '">Bring back</button><button type="button" class="btn small danger" data-act="delete-char" data-id="' + esc(c.id) + '">Delete</button></div>' : '') + '</div>';
+      }).join('') + '</div></section>';
+    }
     html += '</div>';
     $view.innerHTML = html;
   }
@@ -5088,6 +5132,7 @@
     insertCharacter(name, campaignId, defaultSheet(), true);
   }
   function insertCharacter(name, campaignId, sheet, editAfter) {
+    if (slotsFull()) { slotsFullToast(); return Promise.resolve(); }
     return sb.from('characters').insert({ name: name, owner_id: uid(), sheet: sheet, campaign_id: campaignId }).select('id, owner_id, name, sheet, ddb_url, campaign_id, updated_at').single().then(function (r) {
       if (r.error) return fail(r.error, 'Could not create the character.');
       characters.push(r.data);
@@ -18710,12 +18755,18 @@
         var list = c.sheet[el.getAttribute('data-list')];
         if (Array.isArray(list)) list.splice(num(el.getAttribute('data-i'), -1), 1);
         render(); saveCharSoon(c); break;
+      case 'grave-in':
+        var gid = el.getAttribute('data-id');
+        if (ui.pendingDelete !== 'grave' + gid) { ui.pendingDelete = 'grave' + gid; el.textContent = 'Tap again to bury'; return; }
+        ui.pendingDelete = null; moveGrave(gid, true); break;
+      case 'grave-out': moveGrave(el.getAttribute('data-id'), false); break;
       case 'delete-char':
         var cid = el.getAttribute('data-id');
         if (ui.pendingDelete !== cid) { ui.pendingDelete = cid; el.textContent = 'Tap again to delete'; return; }
         sb.from('characters').delete().eq('id', cid).then(function (r) {
           if (r.error) return fail(r.error, 'Could not delete the character.');
           characters = characters.filter(function (x) { return x.id !== cid; });
+          graves = graves.filter(function (x) { return x.id !== cid; });
           ui.pendingDelete = null; ui.sheetEdit = false;
           toast('Character deleted'); go('#/characters');
         });
@@ -21500,7 +21551,7 @@
     var twice = function (fn) { return fn().catch(function (e) { console.error(e); return new Promise(function (ok) { setTimeout(ok, 1500); }).then(fn); }); };
     booted = twice(loadProfile)
       .then(takeInvite)
-      .then(function () { render(); if (!isMember()) return loadRequests(); if (isMember()) return twice(loadAll).then(function () { startLive(); loadSrd(); loadGear(); if (isDM()) { startLink(); loadCities().then(render); } else return twice(loadTable).then(render); }); })
+      .then(function () { render(); if (!isMember()) return loadPending(); if (isMember()) return twice(loadAll).then(function () { startLive(); loadSrd(); loadGear(); if (isDM()) { startLink(); loadCities().then(render); } else return twice(loadTable).then(render); }); })
       .then(function () { render(); introReady(); keepScroll(); })
       .catch(function (e) { fail(e, 'Could not reach the archive. If the app sat unused for a week, the DM may need to resume it in Supabase.'); render(); introReady(); });
   }

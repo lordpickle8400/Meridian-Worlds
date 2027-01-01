@@ -1781,3 +1781,10 @@ button.camp-add { background: none; padding: 0; cursor: pointer; font-family: in
 .tier-top h2 { margin: 0; }
 .tier-kind { margin: 4px 0; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; opacity: .7; }
 .tier-have { border-color: #d9a94e; }
+
+/* Graveyard and character slots */
+.slot-count { margin: 8px 0 0; }
+.grave-line { border-bottom: 1px solid var(--soft); padding-bottom: 8px; margin-bottom: 8px; }
+.grave-line .row { opacity: .65; }
+.grave-line .actions { align-items: center; }
+.grave-line .note { margin: 0 auto 0 0; }
