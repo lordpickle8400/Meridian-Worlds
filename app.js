@@ -3460,7 +3460,18 @@
       travelLog = res[1].data || [];
     });
   }
-  function loadPending() { loadSrd(); loadGear(); return Promise.all([loadRequests(), loadTiers(), loadCharacters()]); }
+  function loadBook() {
+    return sb.rpc('world_book').then(function (r) {
+      var w = !r.error && r.data;
+      if (!w || !Array.isArray(w.articles)) return; // no book yet: the waiting screen stays
+      articles = w.articles; campaigns = []; allCamps = []; memberships = []; secrets = {};
+      customTemplates = (w.templates || []).map(function (t) {
+        return { id: t.id, name: String(t.name), blurb: String(t.blurb || ''), sidebar: (t.sidebar || []).map(String), sections: (t.sections || []).map(String), dm: [], roles: Array.isArray(t.roles) && t.roles.length ? t.roles.map(String) : ['generic'], kinds: t.kinds && typeof t.kinds === 'object' ? t.kinds : {} };
+      });
+      loaded.wiki = true;
+    });
+  }
+  function loadPending() { return Promise.all([loadRequests(), loadTiers(), loadBook()]); }
   function loadAll() { return Promise.all([loadTiers(), loadWiki(), loadCharacters(), loadMembers(), loadCrimes(), loadMaps(), loadTravel(), loadReputation(), loadHoldings(), loadShops(), loadCustomSubs(), loadHomebrew(), loadRequests(), isDM() ? loadSpells() : null, isDM() ? loadRealm() : null]); }
   function loadRequests() {
     return sb.rpc('join_requests_list').then(function (r) { requests = !r.error && Array.isArray(r.data) ? r.data : []; });
@@ -3654,6 +3665,11 @@
       $tabs.hidden = false;
       return;
     }
+    if (session && profile && !isMember() && loaded.wiki) {
+      $barRight.innerHTML = '<a class="icon-btn" href="#/account" aria-label="Account">' + USER_ICON + '</a>';
+      $tabs.hidden = true;
+      return;
+    }
     if (!session || !isDM()) {
       $barRight.innerHTML = session ? '<button type="button" class="btn small" data-act="signout">Sign out</button>' : '';
       $tabs.hidden = true;
@@ -3672,15 +3688,14 @@
     if (!session) return renderAuth();
     if (!profile) return renderMessage('Setting up your account…', 'This only takes a moment. If it sticks, refresh the page.');
     if (!isMember()) {
+      if (!loaded.wiki) return renderPending();
       var pr = parseRoute();
       switch (pr.name) {
-        case 'characters': return renderCharacters();
-        case 'c': return renderSheet(pr.arg);
-        case 'build': return renderBuild();
-        case 'level-up': return renderLevelUp(pr.arg);
-        case 'multiclass': return renderMulticlass(pr.arg);
+        case 'a': return renderArticle(pr.arg);
+        case 'join': return renderJoin(pr.arg);
         case 'tiers': return renderTiers();
-        default: return renderPending();
+        case 'account': return renderAccount();
+        default: return renderHome();
       }
     }
     if (!isDM()) return renderPlayer(parseRoute());
@@ -4041,9 +4056,9 @@
   }
   function renderPending() {
     $view.innerHTML = '<div class="auth"><h1>MERIDIAN<span class="wd">WORLDS</span></h1><p class="eyebrow sub">Almost there</p>' +
-      '<div class="empty">Your account is set up as <b>' + esc(profile.display_name || 'a new player') + '</b>. You can build and keep characters now. The map and campaigns open once a DM approves you; then tap Check again.</div>' +
+      '<div class="empty">Your account is set up as <b>' + esc(profile.display_name || 'a new player') + '</b>. The DM needs to approve you before the map and your character sheet open up. Once they do, tap Check again.</div>' +
       (myRequests().length ? '<p class="note" style="text-align:center">You asked to join ' + myRequests().map(function (x) { return '<b>' + esc(x.campaign_name) + '</b>'; }).join(', ') + '.</p>' : '') +
-      '<div class="actions" style="justify-content:center"><a class="btn primary" href="#/characters">Your characters</a><button type="button" class="btn" data-act="recheck">Check again</button><button type="button" class="btn" data-act="signout">Sign out</button></div></div>';
+      '<div class="actions" style="justify-content:center"><button type="button" class="btn primary" data-act="recheck">Check again</button><button type="button" class="btn" data-act="signout">Sign out</button></div></div>';
   }
   // How-to text: shown in full the first time, then folded behind a small "How this works" button.
   var helpSeen = (function () { try { return JSON.parse(localStorage.getItem('av-help-seen') || '{}') || {}; } catch (e) { return {}; } })(), helpNow = {};
@@ -4142,8 +4157,8 @@
       '<p class="note" style="margin:6px 0 0">' + esc(session.user.email || '') + ' · ' + (isCodm() ? 'Co-DM' : realDM() ? 'Dungeon Master' : 'Player') + '</p></div>' +
       '<form class="form" id="account-form" novalidate><div class="field"><label for="acc-name">Display name</label><input type="text" id="acc-name" value="' + esc(profile.display_name) + '" maxlength="60"></div>' +
       '<div class="actions"><button type="submit" class="btn primary">Save name</button><button type="button" class="btn" data-act="signout">Sign out</button></div></form>' +
-      '<section class="group-box" style="margin-top:20px"><h2>Helper</h2><p class="note" style="margin-top:0">The round search button in the corner. It looks up spells, rules, items and lore without leaving the page you are on.</p><div class="actions"><button type="button" class="btn' + (helperPref() === 'on' ? ' primary' : '') + '" data-act="helper-toggle" aria-pressed="' + (helperPref() === 'on') + '">' + (helperPref() === 'on' ? 'Helper is on. Tap to turn it off' : 'Helper is off. Tap to turn it on') + '</button></div></section>' +
-      (helperPref() === 'on' ? helperVoiceHtml() : '') +
+      (isMember() ? '<section class="group-box" style="margin-top:20px"><h2>Helper</h2><p class="note" style="margin-top:0">The round search button in the corner. It looks up spells, rules, items and lore without leaving the page you are on.</p><div class="actions"><button type="button" class="btn' + (helperPref() === 'on' ? ' primary' : '') + '" data-act="helper-toggle" aria-pressed="' + (helperPref() === 'on') + '">' + (helperPref() === 'on' ? 'Helper is on. Tap to turn it off' : 'Helper is off. Tap to turn it on') + '</button></div></section>' +
+      (helperPref() === 'on' ? helperVoiceHtml() : '') : '') +
       '<div class="actions"><a class="btn" href="#/tiers">Tiers and upgrades</a></div>' +
       (isDM() && !isCodm() ? '<section class="group-box" style="margin-top:20px"><h2>Backup</h2><p class="note" style="margin-top:0">Downloads everything: the wiki, maps and pins, campaigns, characters, shops, crimes, quests, homebrew, the lot, as one file. Keep it somewhere safe. If anything is ever lost, that file puts it all back.</p>' +
         '<div class="actions"><button type="button" class="btn primary" data-act="backup">Download a backup</button></div>' + (ui.lastBackup ? '<p class="note">Last one: ' + esc(ui.lastBackup) + '</p>' : '') + '</section>' : '') + '</div>';
@@ -4301,6 +4316,7 @@
     } else {
       html += '<div class="empty">' + (isDM() ? 'No campaigns yet. Tap “New campaign” to start one.' : 'You’re not in a campaign yet. Tap + and enter the campaign code from your DM.') + '</div>';
     }
+    if (!isMember() && waiting.length) html += '<div class="actions"><button type="button" class="btn" data-act="recheck">Check again</button></div>';
     html += '</section>';
     if (dmView()) html += requestsHtml(requests);
     if (dmView()) {
@@ -4883,11 +4899,11 @@
   function mod(score) { return Math.floor((num(score, 10) - 10) / 2); }
   function profBonus(level) { return 2 + Math.floor((Math.max(1, num(level, 1)) - 1) / 4); }
   function charById(id) { var all = characters.concat(graves); for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i]; return null; }
-  var FREE_SLOTS = 6;
-  function slotLimit() { return realDM() || myTiers.indexOf('dm') >= 0 ? Infinity : FREE_SLOTS; }
+  var FREE_SLOTS = 6, MAX_SLOTS = 10; // nobody is unlimited; the owner gets the full ten
+  function slotLimit() { return profile && profile.role === 'dm' ? MAX_SLOTS : FREE_SLOTS; }
   function slotsUsed() { return characters.filter(function (c) { return c.owner_id === uid(); }).length; }
   function slotsFull() { return slotsUsed() >= slotLimit(); }
-  function slotsFullToast() { toast('All ' + FREE_SLOTS + ' character slots are full. Send one to the graveyard first.'); }
+  function slotsFullToast() { toast('All ' + slotLimit() + ' character slots are full. Send one to the graveyard first.'); }
   function moveGrave(id, toGrave) {
     var c = charById(id);
     if (!c) return;
@@ -5100,11 +5116,11 @@
         '<div class="field"><label for="nc-campaign">Campaign</label><select id="nc-campaign">' + campaignOptions(ui.newCharCampaign || (myCampaigns()[0] || {}).id, true, 'No campaign yet') + '</select></div>' +
         '<div class="actions"><button type="submit" class="btn primary">Create blank sheet</button><button type="button" class="btn" data-act="newchar-cancel">Cancel</button></div></form>';
     } else if (slotsFull()) {
-      html += '<div class="group-box"><p style="margin-top:0">All ' + FREE_SLOTS + ' slots are full. Send a character to the graveyard to free one. Extra slots are coming soon.</p><div class="actions"><a class="btn" href="#/tiers">Tiers and upgrades</a></div></div>';
+      html += '<div class="group-box"><p style="margin-top:0">All ' + slotLimit() + ' slots are full. Send a character to the graveyard to free one.' + (slotLimit() < MAX_SLOTS ? ' Extra slots are coming soon.</p><div class="actions"><a class="btn" href="#/tiers">Tiers and upgrades</a></div></div>' : '</p></div>');
     } else {
       html += '<div class="actions"><a class="btn primary" href="#/build">+ Build a character</a><button type="button" class="btn quiet" data-act="newchar">Blank sheet</button>' + (dmView() ? '<a class="btn quiet" href="#/subclasses">Custom subclasses</a>' : '') + '</div>';
     }
-    if (slotLimit() !== Infinity) html += '<p class="note slot-count">' + slotsUsed() + ' of ' + FREE_SLOTS + ' character slots used</p>';
+    html += '<p class="note slot-count">' + slotsUsed() + ' of ' + slotLimit() + ' character slots used</p>';
     var groups = myCampaigns().map(function (c) { return { id: c.id, name: c.name + (c.status === 'finished' ? ' (finished)' : '') }; });
     groups.push({ id: null, name: 'No campaign' });
     var any = false;
