@@ -3407,6 +3407,14 @@
       secrets = {};
       if (res[3]) (res[3].data || []).forEach(function (s) { secrets[s.article_id] = s; });
       loaded.wiki = true;
+      if (!realDM()) return addBook();
+    });
+  }
+  // Players get the same core book on top of whatever their account can already read.
+  function addBook() {
+    return sb.rpc('world_book').then(function (r) {
+      var have = {}; articles.forEach(function (a) { have[a.id] = 1; });
+      ((!r.error && r.data && r.data.articles) || []).forEach(function (a) { if (!have[a.id]) articles.push(a); });
     });
   }
   var customSubs = [];
