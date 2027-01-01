@@ -21427,16 +21427,17 @@
     el.innerHTML = '<p class="pk-brand">Meridian Worlds</p><div class="pk-car">' +
       '<section class="pk-world" data-i="0"><h2>Avarenth</h2><p>The Canon World</p><canvas class="pk-globe" aria-hidden="true"></canvas><button type="button" class="btn primary" data-pk="open">Open Avarenth</button></section>' +
       '<section class="pk-world" data-i="1"><h2>Create New</h2><p>Your Own Personal World</p><div class="pk-globe pk-blank" aria-hidden="true"></div>' +
-        (hasWorldSlot() ? '<button type="button" class="btn" disabled>Coming soon</button>' : '<button type="button" class="btn pk-locked" data-pk="tiers">\uD83D\uDD12 Not available at your tier</button>') + '</section>' +
-      '<section class="pk-world" data-i="2"><h2>Add World</h2><p>One More of Your Own</p><div class="pk-globe pk-blank" aria-hidden="true"></div>' +
-        (isOwner() ? '<button type="button" class="btn" disabled>Coming soon</button>' : '<button type="button" class="btn pk-locked" data-pk="tiers">\uD83D\uDD12 Add world</button>') + '</section></div>' +
+        (hasWorldSlot() ? '<button type="button" class="btn" disabled>Coming soon</button>' : '<button type="button" class="btn pk-locked" data-pk="tiers">Not available at your tier</button>') + '</section>' +
+      (hasWorldSlot() ? '<section class="pk-world" data-i="2"><h2>Add World</h2><p>One More of Your Own</p><div class="pk-globe pk-blank" aria-hidden="true"></div>' +
+        (isOwner() ? '<button type="button" class="btn" disabled>Coming soon</button>' : '<button type="button" class="btn pk-locked" data-pk="tiers">\uD83D\uDD12 Add world</button>') + '</section>' : '') + '</div>' +
       '<div class="pk-nav"><button type="button" class="btn quiet" data-pk="prev" aria-label="Previous world">&#8249;</button><button type="button" class="btn quiet" disabled>Browse · soon</button><button type="button" class="btn quiet" data-pk="next" aria-label="Next world">&#8250;</button></div>';
     document.body.appendChild(el);
     addStars(el);
     frontInert(true);
     var page = 0, x0 = null, swiped = false, leaving = false, car = el.querySelector('.pk-car');
     function show(n) {
-      page = Math.max(0, Math.min(2, n));
+      var last = el.querySelectorAll('.pk-world').length - 1;
+      page = Math.max(0, Math.min(last, n));
       el.querySelectorAll('.pk-world').forEach(function (s) {
         var off = Number(s.getAttribute('data-i')) - page;
         s.style.transform = 'translateX(' + off * 68 + '%) scale(' + (off ? 0.72 : 1) + ')';
@@ -21444,7 +21445,7 @@
         s.querySelector('button').tabIndex = off ? -1 : 0;
       });
       el.querySelector('[data-pk="prev"]').disabled = page === 0;
-      el.querySelector('[data-pk="next"]').disabled = page === 2;
+      el.querySelector('[data-pk="next"]').disabled = page === last;
     }
     car.addEventListener('pointerdown', function (e) { x0 = e.clientX; swiped = false; });
     car.addEventListener('pointerup', function (e) { if (x0 === null) return; var d = e.clientX - x0; x0 = null; if (Math.abs(d) > 40) { swiped = true; show(page + (d < 0 ? 1 : -1)); setTimeout(function () { swiped = false; }, 60); } });
