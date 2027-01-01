@@ -4133,7 +4133,7 @@
       (isDM() && !isCodm() ? '<section class="group-box" style="margin-top:20px"><h2>Backup</h2><p class="note" style="margin-top:0">Downloads everything: the wiki, maps and pins, campaigns, characters, shops, crimes, quests, homebrew, the lot, as one file. Keep it somewhere safe. If anything is ever lost, that file puts it all back.</p>' +
         '<div class="actions"><button type="button" class="btn primary" data-act="backup">Download a backup</button></div>' + (ui.lastBackup ? '<p class="note">Last one: ' + esc(ui.lastBackup) + '</p>' : '') + '</section>' : '') + '</div>';
   }
-  var BACKUP_TABLES = ['articles', 'article_secrets', 'templates', 'settings', 'profiles', 'campaigns', 'campaign_members', 'campaign_pins', 'table_pins', 'maps', 'map_markers', 'places', 'characters',
+  var BACKUP_TABLES = ['account_tiers', 'articles', 'article_secrets', 'templates', 'settings', 'profiles', 'campaigns', 'campaign_members', 'campaign_pins', 'table_pins', 'maps', 'map_markers', 'places', 'characters',
     'crimes', 'reputation', 'travel_state', 'travel_log', 'shops', 'holdings', 'holding_secrets', 'estates', 'realm', 'custom_subclasses', 'spells', 'libraries', 'library_tomes', 'homebrew', 'quests', 'quest_notes', 'combats', 'party_resources', 'holding_requests', 'tickets', 'ticket_votes'];
   function downloadBackup() {
     toast('Gathering everything…');
