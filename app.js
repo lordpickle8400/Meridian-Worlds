@@ -1356,7 +1356,12 @@
     "The dead of an old battle stand up in the mist. Play: Skeletons and zombies in numbers. They stop at running water.",
     "A fire runs through dry bracken faster than a horse. Play: Survival DC 14 to find the break. On a fail, 3d6 fire and lost gear.",
     "Something very large moves under the road and the ground opens. Play: Dexterity DC 15 or fall 20 feet into a tunnel that is not empty.",
-    "An old enemy has found them, rested, armed and with friends. Play: Use a foe they have already made."
+    "An old enemy has found them, rested, armed and with friends. Play: Use a foe they have already made.",
+    'A young dragon has claimed this stretch of road and is collecting the toll itself. Play: A young dragon. It will take treasure instead of blood, if the offer is a good one.',
+    'A slaver crew comes in the night with nets and clubs. Play: Bandits and a veteran. They want prisoners, so anyone dropped is dragged off. Perception DC 15 on watch.',
+    'A sinking mire takes the whole party and mounts before anyone knows it is there. Play: Strength DC 14 to get free, three tries. Each fail is a level of exhaustion.',
+    'A troll pack has smelled the cook fire. Play: Two trolls. Fire stops them healing. Anyone who runs leaves the supplies behind.',
+    'A wight rises from a barrow they camped against, and it brings its dead with it. Play: A wight and zombies. It hunts until sunrise.'
    ];
   var LEGENDARY = [
     "An airship, one of the very few, flies over, drops a ladder and offers them a ride. Play: They arrive the same day, rested.",
@@ -1378,7 +1383,12 @@
     "A travelling fair takes them in for the night and everything goes right. Play: They leave richer, rested and with a potion of healing each.",
     "The last keeper of a sealed vault needs heirs. Play: A key, a map and the first of the treasure.",
     "A magic item, freely given by a stranger who says it was always meant for them. Play: One uncommon item that suits its new owner.",
-    "They save a life that turns out to matter enormously. Play: A patron with money, soldiers and a long memory."
+    "They save a life that turns out to matter enormously. Play: A patron with money, soldiers and a long memory.",
+    'The clouds open and a flight of great eagles offers to carry them over the worst of the road. Play: They arrive in hours and see the land from above. Mark one hidden place on their map.',
+    'A dwarf clan throws open a hall that has been sealed for generations, and they are the first guests. Play: A feast, a long rest, and each picks one fine weapon or suit of armor.',
+    'A wishing spring, dry for a hundred years, fills as they arrive. Play: Each may drink once: +1 to one ability score of the DM\'s choosing, or a full cure.',
+    'A royal hunt mistakes their good timing for heroism. Play: 150 gold, a title in name and a welcome at court.',
+    'A dying mapmaker gives them the only copy of her life\'s work. Play: The locations of three ruins nobody else knows.'
    ];
 
   /* Regional day and night lists. On the d100, 1 to 60 reads the region's list and 61 to 100 the all-isles list.
@@ -11870,7 +11880,7 @@
      event goes to the back of the line and the front one takes its slot, so it can't return until every event
      ahead of it has come out. d100 1 to 80 reads the anywhere list (24 slots), 81 to 100 the district's (6 slots).
      The order is kept per campaign in travel_state.calendar.stock. */
-  var ANY_SLOTS = 24, DIST_SLOTS = 6;
+  var ANY_SLOTS = 24, DIST_SLOTS = 6, NAT_SLOTS = 20;
   function stockOrder(campId, key, len) {
     var t = travel[campId], saved = (t && t.calendar && t.calendar.stock && t.calendar.stock[key]) || [], seen = {};
     var order = saved.filter(function (i) { if (!(i >= 0 && i < len) || seen[i]) return false; seen[i] = 1; return true; });
@@ -11878,6 +11888,11 @@
     return order;
   }
   function stockPick(campId, w, tier, d100, reg) {
+    // Natural 1 and 20: 20 on the table and the rest waiting, shared by day, night and every district.
+    if (tier === 'disaster' || tier === 'legendary') {
+      var nat = TRAVEL_EVENTS[tier] || [], ns = Math.min(nat.length, NAT_SLOTS), n = Math.floor((d100 - 1) * ns / 100);
+      return nat.length ? { key: tier, slot: n, slots: ns, len: nat.length, text: nat[stockOrder(campId, tier, nat.length)[n]], from: null } : null;
+    }
     var any = ((TRAVEL_EVENTS.anywhere || {})[w] || {})[tier] || [];
     var dist = reg && TRAVEL_EVENTS.regions && TRAVEL_EVENTS.regions[reg] ? TRAVEL_EVENTS.regions[reg][w][tier] || [] : [];
     // At sea, nothing from the roads applies.
@@ -11904,7 +11919,7 @@
     var tier = watchTier(d20), ok = d100 >= 1 && d100 <= 100, ev = null, from = null;
     var reg = watchRegion(campId), regs = TRAVEL_EVENTS.regions || {}, isl = TRAVEL_EVENTS.isles;
     var pick = null;
-    if (ok && (tier === 'bad' || tier === 'good')) {
+    if (ok && tier !== 'neutral') {
       pick = stockPick(campId, w, tier, d100, reg);
       if (pick) { ev = pick.text; from = pick.from; }
     } else if (ok && tier === 'neutral' && isl) {
