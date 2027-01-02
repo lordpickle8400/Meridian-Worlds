@@ -1742,6 +1742,8 @@ body:has(.m-sheet) .sheet-fab, body:has(.m-sheet) #helper, body:has(#tp-label) .
 /* The globe's layer switches, bottom left, out of the way of the round buttons. */
 .at-glayers { position: absolute; left: 14px; bottom: 22px; z-index: 5; display: flex; gap: 8px; }
 .at-glayers[hidden] { display: none; }
+/* With a mouse the + and - buttons show in this corner, so the layer buttons sit beside them. */
+@media not all and (pointer: coarse) { .at-glayers { left: 64px; } }
 .at-glayers button { font: inherit; font-size: 13px; min-height: 40px; padding: 0 16px; border-radius: 20px; border: 1px solid var(--line, #33343a); background: #1d1e24; color: var(--muted); cursor: pointer; }
 .at-glayers button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
 @media (max-width: 899px) { .atlas:has(.at-panel:not([hidden])) .at-glayers { display: none; } }

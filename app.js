@@ -19673,13 +19673,15 @@
   }
   function bindGlobe(cv) {
     cv._b = true;
-    var pts = {}, last = null, down = null;
+    // Listen on the whole stage, so fingers that land beside the planet still turn and zoom it.
+    var host = cv.parentNode, pts = {}, last = null, down = null;
     function pt(e) { var r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * cv.width, y: (e.clientY - r.top) / r.height * cv.height }; }
-    function stop(e) { e.stopPropagation(); }
-    cv.addEventListener('pointerdown', function (e) { stop(e); cv.setPointerCapture(e.pointerId); pts[e.pointerId] = pt(e); GL.drag = true; last = pt(e); GL.vLon = 0; down = { p: pt(e), t: Date.now(), moved: false }; });
-    cv.addEventListener('pointermove', function (e) {
+    function stop(e) { e.stopImmediatePropagation(); }
+    function other(e) { return !globeShown() || !!(e.target.closest && e.target.closest('button, input, .at-glayers')); }
+    host.addEventListener('pointerdown', function (e) { if (other(e)) return; stop(e); try { host.setPointerCapture(e.pointerId); } catch (er) {} pts[e.pointerId] = pt(e); GL.drag = true; last = pt(e); GL.vLon = 0; down = { p: pt(e), t: Date.now(), moved: false }; }, true);
+    host.addEventListener('pointermove', function (e) {
+      if (other(e) || !pts[e.pointerId]) return;
       stop(e);
-      if (!pts[e.pointerId]) return;
       var p = pt(e), ids = Object.keys(pts);
       if (down && Math.hypot(p.x - down.p.x, p.y - down.p.y) > 6) down.moved = true;
       if (ids.length === 2) {
@@ -19696,16 +19698,19 @@
         GL.lat0 = Math.max(-1.45, Math.min(1.45, GL.lat0 + dy)); GL.vLon = -dx * 0.5; GL.dirty = true;
       }
       last = p;
-    });
+    }, true);
     function up(e) {
+      if (!pts[e.pointerId]) return;
       stop(e);
       var wasTap = down && !down.moved && Date.now() - down.t < 600 && Object.keys(pts).length === 1;
       delete pts[e.pointerId];
-      if (!Object.keys(pts).length) { GL.drag = false; last = null; }
+      var left = Object.keys(pts);
+      last = left.length ? pts[left[0]] : null;
+      if (!left.length) GL.drag = false;
       if (wasTap) globeTap(down.p, cv);
     }
-    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-    cv.addEventListener('wheel', function (e) { e.preventDefault(); e.stopPropagation(); GL.zoom = Math.max(0.6, Math.min(10, GL.zoom * (e.deltaY < 0 ? 1.1 : 0.91))); GL.dirty = true; }, { passive: false });
+    host.addEventListener('pointerup', up, true); host.addEventListener('pointercancel', up, true);
+    host.addEventListener('wheel', function (e) { if (!globeShown()) return; e.preventDefault(); stop(e); GL.zoom = Math.max(0.6, Math.min(10, GL.zoom * (e.deltaY < 0 ? 1.1 : 0.91))); GL.dirty = true; }, { passive: false, capture: true });
   }
 
   function loadCities() {
