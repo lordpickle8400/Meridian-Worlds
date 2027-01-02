@@ -1387,36 +1387,18 @@
  "west": {
   "day": {
    "bad": [
-    "A pack of wild dogs trails the party and keeps spooking the mounts. Play: Drive them off (Animal Handling DC 12), throw them food, or lose an hour.",
-    "Deer, dozens of them, pour across the road and a mount shies. Play: Dexterity DC 11 to stay seated. The herd costs an hour.",
-    "Rain all day, the cold Western kind. Play: Travel at three quarters speed, or push on and make a Constitution DC 10 save.",
-    "Watch guards stop them: a farm was robbed last night and they look like strangers. Play: Persuasion DC 13, or lose half a day answering questions.",
-    "The road is washed out at a stream. Play: Go round (half a day) or wade it, Athletics DC 12. A fail soaks the rations.",
-    "Fog comes off the hills. Play: Survival DC 13 or wander and lose half a day.",
-    "A tree is down across the road. Play: Clear it (Athletics DC 13) or lose two hours going round.",
-    "A mount throws a shoe. Play: Walk it to the next smith, or ride it and risk it going lame.",
-    "A toll-man has set up where there was no toll yesterday. Play: Pay a few silver, argue (Insight DC 12) or go the long way.",
-    "A swarm of biting flies off the marsh. Play: Constitution DC 11 or poorly for an hour, and the mounts will not stand still.",
-    "A cart is stuck and blocks a narrow lane, its owner in tears. Play: Help (an hour) or squeeze past and be remembered badly.",
-    "A bull has the only gate and strong opinions. Play: Animal Handling DC 13, a long way round, or a very quick sprint.",
-    "A strap breaks and a pack spills down a bank. Play: Investigation DC 11 to find everything before something small goes missing.",
-    "Shepherds accuse them of taking a sheep. Play: Persuasion DC 13, pay for it, or find the real culprit (Survival DC 12).",
-    "Mud to the knees. Play: Half speed until evening.",
-    "A crow makes off with something shiny. Play: Perception DC 12 to follow it to the nest. There may be more in there.",
-    "The well at the halt is fouled. Play: Constitution DC 11 if anyone drank, and water runs short until tomorrow.",
-    "Adders sunning in the bracken. Play: Perception DC 12 to spot them, or a Constitution DC 11 save for whoever steps wrong.",
-    "A pickpocket at a crossroads market. Play: Perception DC 13, or 1d10 silver gone. Later: the thief turns up again, needing help.",
-    "A heavy wind makes the high path dangerous. Play: Take the low road and lose half a day, or a Dexterity DC 11 save each.",
-    "A recruiting sergeant will not take no politely. Play: Charisma DC 12, or an hour of his best speech.",
-    "A wasp nest in a hedge. Play: Dexterity DC 12 or stung and a mount runs off for an hour.",
-    "A patrol has closed the bridge on a captain's order. Play: Talk them round, wait until evening, or ford it.",
-    "A lame old hound follows them and whines at every stop. Play: Nothing harms them. Later: his master's family is looking for him.",
-    "Spoiled bread in the bottom of the pack. Play: Lose a day of food.",
-    "Webs strung across a side path, freshly made. Play: Nothing attacks. Cut through (an hour) or go round. Later: something knows they passed.",
-    "A peddler sells them a tonic that does nothing at all. Play: Insight DC 12, or two silver gone.",
-    "A herd of cattle fills the lane. Play: Wait an hour, or try Animal Handling DC 13 and risk angering the drover.",
-    "Smoke ahead turns out to be a field being burned, and it drifts over the road. Play: Lose an hour, or push through coughing.",
-    "A boundary stone has been moved and two farmers want them to judge. Play: An hour, and one farmer leaves unhappy."
+    "Marloo watchmen on the road say a pair matching their look robbed a cart. Play: Persuasion DC 13, or be walked to the watch house.",
+    "A Marloo levy officer is collecting a road tax that gets bigger as he looks at their gear. Play: Pay, or Insight DC 12 to catch him skimming.",
+    "A goliath herd drive takes up the whole valley floor. Play: Wait two hours, or climb round (Athletics DC 13).",
+    "An orc farmer says their mounts trampled his barley. Play: Pay 3 gold, work it off (half a day), or argue with his whole family.",
+    "A Wildreach thicket has swallowed the old track. Play: Survival DC 13, or hack through and lose half a day.",
+    "The fells drop a sudden hail. Play: Find cover, or a Constitution DC 11 save and spooked mounts.",
+    "A standing stone hums as they pass and the mounts refuse it. Play: Animal Handling DC 13, or go the long way.",
+    "The Marloo gate is backed up with market carts. Play: Wait until evening, or pay a guard to skip the line.",
+    "A peat bog looks like solid road. Play: Perception DC 13, or someone is in to the waist.",
+    "A clan marker says keep out, and the road goes straight past it. Play: Leave a gift, or go round and lose half a day.",
+    "A Wildreach boar charges out of the brush and keeps going. Play: Dexterity DC 12, or knocked flat and a pack strap broken.",
+    "Charcoal burners' smoke fills a hollow. Play: Constitution DC 10, or coughing and slow for an hour."
    ],
    "neutral": [
     "Nothing happens.",
@@ -1451,70 +1433,34 @@
     "Nothing happens."
    ],
    "good": [
-    "Clear weather all day, rare out West. Play: Travel a quarter faster today.",
-    "A following wind and a firm road. Play: Cut half a day from the journey.",
-    "Tucked in a hollow stump: a map to a ruin nobody has picked over. Play: Give them the map. The ruin is a day off the road.",
-    "A treasure map falls out of an old saddlebag bought on the road. Play: Buried coin, 2d10 x 5 gold, if they go.",
-    "A shepherd shows a path over the hills. Play: Cut half a day from the journey.",
-    "A hunter sells a whole smoked boar ham for almost nothing. Play: A week of food.",
-    "An abandoned farm still has a full root cellar. Play: Five days of food.",
     "The Marloo watch is escorting a cart the same way. Play: Safe company: no bad rolls for a day.",
-    "A wise woman treats an ailment and asks only for a story. Play: Ends one disease or poison.",
-    "A trapper trades a good bow for a few days of food. Play: A longbow.",
-    "A purse lies in the road, and its owner is long gone. Play: 2d10 silver and a ring.",
-    "Wild berries and mushrooms everywhere. Play: Survival DC 10 for three days of food.",
-    "A grateful farmer whose cart they passed last week pays them back. Play: 5 gold.",
-    "A dry, quick ford where the map shows none. Play: Cut two hours, and they know the crossing for next time.",
-    "A carter offers a lift for his company's sake. Play: A day's travel with no exhaustion.",
-    "A fox shrine to Florin with coins long left. Play: Leave something clever and gain inspiration.",
-    "A milestone with a hollow behind it holds a smuggler's stash. Play: 3d10 silver and a potion of healing.",
-    "Warm sun and a clean stream. Play: Everyone removes one level of exhaustion.",
-    "A messenger they help pays well for directions. Play: 3 gold and a name to drop in the next town.",
-    "Old stones mark a forgotten shortcut. Play: Survival DC 11 to follow it and arrive half a day early.",
-    "A peddler is clearing stock before heading home. Play: Goods at half price.",
-    "A sword hilt shows in a washed-out bank. Play: A sound old blade, worth cleaning.",
-    "A stray pony follows them and nobody claims it. Play: A pack animal.",
     "Goliath herders share cheese and news. Play: Two days of food and one true rumor.",
-    "A ruined tower has a dry room and a locked chest. Play: Sleight of Hand DC 13: 2d6 gold and a scroll.",
-    "The harvest carts are out and the road is merry. Play: A free meal and no bad rolls until dusk.",
-    "A letter in a dead drop names a hidden cache. Play: A lead worth following.",
-    "A spring the locals swear by. Play: Each regains one Hit Die.",
-    "A falcon drops a fat rabbit at their feet and flies on. Play: Supper, and perhaps a sign.",
-    "Good tracks: they spot trouble long before it spots them. Play: Skip the next bad roll."
+    "An orc farmer needs one strong back for an hour and pays in smoked meat. Play: A week of food.",
+    "A Marloo horse fair is selling off the unsold stock. Play: A mount at half price.",
+    "A goliath path-marker shows the high pass is open. Play: Cut half a day from the journey.",
+    "A Wildreach hunter points out a hollow full of game. Play: Survival DC 10 for four days of food.",
+    "An old clan cairn hides an offering nobody has claimed in years. Play: 3d10 silver, though it may be rude to take it.",
+    "A Marloo clerk is posting a reward for a strayed prize ram they just passed. Play: 8 gold for bringing it in.",
+    "A hill spring the clans swear by. Play: Each regains one Hit Die.",
+    "A faded way-stone gives the road to a ruin in the Wildreach. Play: A map to a ruin a day off the road.",
+    "A wool caravan lets them ride the wagons. Play: A day's travel with no exhaustion.",
+    "The clouds break over the fells and stay broken. Play: Travel a quarter faster today."
    ]
   },
   "night": {
    "bad": [
-    "Wild dogs circle the camp and steal what they can. Play: Intimidation DC 12 or lose a day of food.",
-    "Rain finds every gap in the tent. Play: Constitution DC 10, or no good from tonight's rest for that sleeper.",
-    "A fox gets into the packs. Play: Perception DC 12 on watch, or lose a day of food.",
-    "The mounts pull their tethers and wander. Play: Survival DC 12, or an hour lost in the morning.",
-    "The village gate is barred after dark. Play: Persuasion DC 13, or sleep in the ditch beside the road.",
-    "The night watch of a village wants to know why they are camped on the common. Play: Talk (Persuasion DC 12), pay, or move in the dark.",
-    "Midges by the thousand. Play: Smoke or netting, or nobody sleeps well.",
-    "The firewood is all wet. Play: Survival DC 12, or a cold camp.",
-    "An owl screams beside the camp all night. Play: Wisdom DC 10, or a poor night's sleep.",
-    "A badger objects to where the tent is. Play: Move camp, or argue with a badger.",
-    "A drunk wanders in, certain this is his house. Play: See him home (an hour) or put up with the singing.",
-    "Frost comes down hard. Play: Anyone without a blanket: Constitution DC 11 or stiff and slow until midday.",
-    "Mice in the saddlebags. Play: A map or letter is chewed at one corner.",
-    "Lights bob in the trees and then go out. Play: Nothing comes. Whoever is on watch gets little rest. Later: tracks in the morning.",
-    "The ground floods where they lie. Play: Dry everything out: an hour lost in the morning.",
-    "A goat eats somebody's bootlace, then somebody's hat. Play: Animal Handling DC 10 to get the hat back.",
-    "A traveller asks to share the fire and is gone by morning with a few coins. Play: Perception DC 13 on watch catches him at it.",
-    "Cold wind off the fells keeps putting out the fire. Play: Survival DC 12 for a better spot.",
-    "A farmer with a pitchfork says this is his field. Play: Apologise, pay two silver, or move.",
-    "Somebody's supper disagrees with them. Play: Constitution DC 11 or a miserable night.",
-    "Bats, a great many, out of a barn they chose to sleep in. Play: Dexterity DC 10 or a scratch and a fright.",
-    "A ferryman's dog barks from over the water until dawn. Play: A poor night for light sleepers.",
-    "An inn is full and the only room has a leak. Play: Full price, half a rest.",
-    "Distant drums somewhere in the hills. Play: Nothing comes. Perception DC 13 marks the direction. Later: somebody is gathering.",
-    "A tent peg pulls and the canvas lands on the fire. Play: Dexterity DC 11, or it needs mending.",
-    "Frogs. So many frogs. Play: Nobody sleeps before midnight.",
-    "A skunk-cat visits the camp. Play: Stay very still (Wisdom DC 11) or everyone smells for a day.",
-    "A neighbour's rooster starts three hours early. Play: A short night.",
-    "The stream they camped by rises and takes a boot. Play: Investigation DC 11 to find it downstream.",
-    "A child from the next farm is lost and her father wants help looking. Play: Two hours of searching (Perception DC 12). Later: the family remembers."
+    "A Marloo night patrol wants papers they have never heard of. Play: Persuasion DC 13, or pay a fine that sounds made up.",
+    "Goliath youths play a prank on the strangers' camp. Play: Perception DC 12, or boots are up a tree by morning.",
+    "An orc family's geese take against them. Play: No sneaking anywhere tonight, and a short rest only.",
+    "Something large scratches its back on the trees all night. Play: Wisdom DC 11, or nobody wants to sleep.",
+    "Peat smoke settles over the camp. Play: Constitution DC 10, or a headache till noon.",
+    "The wind through a Wildreach gorge sounds like voices. Play: Wisdom DC 11, or a poor rest.",
+    "A poacher's snare goes off on whoever steps out for water. Play: Dexterity DC 12, or a limp tomorrow.",
+    "Marsh gas catches light near the camp. Play: Dexterity DC 11 to save the bedrolls.",
+    "A clan hunting horn blows close by, twice. Play: Nothing comes. Whoever is on watch gets no rest.",
+    "Fell ponies raid the feed sacks. Play: Animal Handling DC 12, or buy more feed.",
+    "A Marloo innkeeper adds charges for the candle, the chair and the air. Play: Insight DC 12, or 1d10 silver extra.",
+    "Cold rain runs straight down the hillside through the camp. Play: Survival DC 12, or wet gear all tomorrow."
    ],
    "neutral": [
     "Nothing happens.",
@@ -1549,36 +1495,18 @@
     "Nothing happens."
    ],
    "good": [
-    "A clear, warm night. Play: A full long rest and everyone wakes early.",
     "An orc family's roadside farm offers a hot meal and a dry loft. Play: A free long rest and a day of food.",
     "Goliath hunters leave a haunch of venison by the fire. Play: Two days of food.",
-    "Hot springs in the hills. Play: A long rest that also removes a level of exhaustion.",
-    "A halfling innkeeper gives the best room for the price of the worst. Play: A cheap, excellent rest.",
-    "A hidden camp spot with a spring. Play: A safe long rest.",
-    "A shepherd's dog adopts them for the night. Play: It warns of danger: advantage on watch.",
-    "A bard at the inn stands a round and shares news. Play: Two rumors of the isles.",
-    "A watchtower garrison lets them sleep inside the walls. Play: A safe long rest.",
-    "Digging the fire pit turns up a tin box. Play: 4d10 silver and an old letter.",
-    "A dying peddler's fire leads them to his unclaimed wagon. Play: Useful goods worth 10 gold.",
-    "The stars are sharp and someone reads them well. Play: Tomorrow's travel is a quarter faster.",
-    "A map is scratched inside the lid of a hut's salt box. Play: It marks a ruin a day away.",
-    "A barn dance takes them in. Play: A free meal, a warm bed and friends in this village.",
-    "A wayside cook makes something extraordinary. Play: Each gains 5 temporary hit points tomorrow.",
-    "A kindly priest of Florin blesses the camp. Play: Inspiration for one of them.",
-    "An old hunter shows them the quiet way through the next woods. Play: Skip the next bad roll.",
-    "Mild weather holds for two days. Play: Easy travel and no exhaustion checks.",
-    "A ferry family insists they stay. Play: A free crossing and a long rest.",
-    "A glint in the ashes of an old campfire. Play: A silver brooch worth 8 gold.",
-    "Honey in a hollow tree. Play: Smoke the bees out (Survival DC 11) for a jar worth 5 gold.",
-    "Somebody's boots dry perfectly and so does everything else. Play: All gear is dry, mended and ready.",
-    "A retired smith sharpens every blade for a song. Play: +1 damage on each weapon's first hit tomorrow.",
-    "Fireflies light a path to a sheltered hollow. Play: A safe long rest.",
-    "A drover pays them to share the watch. Play: 3 gold and a safe night.",
-    "A dream shows the road ahead. Play: The player asks one yes or no question about tomorrow.",
-    "A washed-up crate in the stream holds wine. Play: Worth 6 gold, or a very good evening.",
-    "A grateful family sends breakfast. Play: A day of food and a warm send-off.",
-    "A patrol shares its camp and its stew. Play: A safe rest and news of the road.",
-    "A meteor shower, and a warm fire. Play: Everyone wakes with inspiration."
+    "A goliath storyteller trades a tale for a tale. Play: Inspiration and one true piece of old history.",
+    "Hot pools steam in a fold of the fells. Play: A long rest that removes a level of exhaustion.",
+    "A Marloo alehouse is celebrating and strangers drink free. Play: Rumors, friends and a warm bed.",
+    "A clan shepherd lends his dogs for the night. Play: Advantage on watch.",
+    "A dry cave with old hearth marks and stacked wood. Play: A safe long rest.",
+    "A Wildreach trapper swaps a warm fur for a few stories. Play: Proof against the next cold night.",
+    "A Marloo watch sergeant off duty gives them the back room. Play: A safe rest and the word on which roads are trouble.",
+    "An orc grandmother patches them up and scolds them. Play: Each regains half their missing hit points.",
+    "Under a fallen standing stone, a tin of old coin. Play: 4d10 silver.",
+    "A night so clear the whole range shows. Play: Survival DC 10 to fix a shortcut: half a day saved."
    ]
   }
  },
@@ -2773,204 +2701,267 @@
 };
   var ISLES = {
  "day": {
-  "bad": [
-   "A paladin in imperial colours with a writ stops the party and demands to know their faith. Play: A knight with guards. Insight DC 14: he's hunting demon cults and suspects everyone. Answer well (Religion or Persuasion DC 14) or be held a day.",
-   "A crossroads stone of Florin has been robbed, and the locals blame the strangers. Play: Persuasion DC 13 or a mob of commoners.",
-   "A infernite is being chased by a village mob. Play: Commoners, many. Step in or step aside.",
-   "A tear in the air over a field, the wrong colour, and something reaching through. Play: A lesser demon (a dretch or two, or a quasit). It wants someone in particular, and it isn't the party. Probably.",
-   "A toll-keeper's wanted bill has a drawing that looks a lot like someone in the party. Play: Deception DC 13 or guards are called.",
-   "A crown courier's horse lies dead on the road, the rider gone, the satchel open. Play: Investigation DC 13: robbed, not killed by beasts. Bandits ahead.",
-   "A guild strike blocks the road. Play: Persuasion DC 13 or go round, half a day.",
-   "Refugees from the West beg for food. Play: Give two days of food, or ride past and make Wisdom DC 11 or lose inspiration.",
-   "A pilgrim group is being robbed. Play: Bandits.",
-   "A false priest sells healing that doesn't work. Play: Insight DC 13.",
-   "A bounty hunter wants someone in the party, wrongly. Play: A veteran; Persuasion DC 14 or a fight.",
-   "A curse on a well: anyone who drinks dreams of the dead. Play: Wisdom DC 12 or no rest tonight.",
-   "An eclipse: the Head swallows the sun. Play: Wisdom DC 11 or frightened until it passes. Every creature hostile to light is bolder for the hour.",
-   "A rook drops a sealed note at someone's feet: a royal message meant for someone else. Play: Open it and it's treason to have read it.",
-   "A Hollow cultist's mark painted on a milestone, fresh. Play: Religion DC 13 knows it. The cult is nearby: cultists, a few.",
-   "A cart overturned with a family trapped. Play: Athletics DC 14 to lift it.",
-   "A bridge out. Play: Detour half a day.",
-   "A mad prophet preaches the end and turns on the party. Play: A cultist, raving.",
-   "A wild drake far from home. Play: A drake.",
-   "Bandits. Play: Bandits.",
-   "Heavy rain. Play: Slow travel.",
-   "A lame mount. Play: Animal Handling DC 13.",
-   "A swindler at a roadside game. Play: Insight DC 13 or lose 2d10 silver.",
-   "A sickness in a village; the gate is shut. Play: Detour or risk it (Constitution DC 12).",
-   "A bear on the road. Play: A brown bear.",
-   "A wagon wheel breaks. Play: Half a day.",
-   "A thief in a crowd. Play: Perception DC 14.",
-   "A duel in the road between knights; the loser wants the party's help. Play: Choose a side.",
-   "A Collector's sign: a door drawn in ash on a tree. Play: Religion DC 15. Someone nearby owes a debt to something terrible.",
-   "A plague of locusts. Play: Food spoiled: lose a day of food."
-  ],
   "neutral": [
-    "Nothing happens.",
-    "Nothing happens.",
-    "Nothing happens.",
-    "A pilgrim nods and walks on.",
-    "Nothing happens.",
-    "Nothing happens.",
-    "Nothing happens.",
-    "Nothing happens.",
-    "Nothing happens.",
-    "Nothing happens.",
-    "A peddler with a donkey passes and wishes them a dry road.",
-    "Nothing happens.",
-    "Nothing happens.",
-    "Nothing happens.",
-    "Nothing happens.",
-    "Nothing happens.",
-    "Nothing happens.",
-    "Nothing happens.",
-    "A shepherd moves his flock aside and asks where they are headed.",
-    "Nothing happens.",
-    "Nothing happens.",
-    "Nothing happens.",
-    "Nothing happens.",
-    "Nothing happens.",
-    "Nothing happens.",
-    "A traveller going the other way says the next village has a decent inn.",
-    "Nothing happens.",
-    "Nothing happens.",
-    "Nothing happens.",
-    "Nothing happens."
-   ],
-  "good": [
-   "A rook drops a token: someone at court has noticed the party. Play: A favour later.",
-   "A Florin stone holds a gift for whoever leaves something clever. Play: A minor trinket.",
-   "A crown courier shares a fresh horse. Play: Faster travel.",
-   "Pilgrims share food and prayers. Play: Food and inspiration.",
-   "A wandering cleric heals. Play: Regain half hit points.",
-   "A bounty bill the party can easily claim. Play: A job worth 10 gold.",
-   "A fair at a crossroads. Play: Food, fun and rest.",
-   "A grateful infernite repays a kindness. Play: A favour.",
-   "A noble's lost purse. Play: Return it for 5 gold.",
-   "A guild pays for help. Play: 2 gold each.",
-   "A good road. Play: Faster travel.",
-   "An old friend on the road. Play: Roleplay and help.",
-   "A bard's song about the party. Play: Reputation up.",
-   "A merchant's credit. Play: 10 gold.",
-   "A royal patrol escort. Play: No bad rolls.",
-   "A blessing from a pilgrim saint. Play: Bless tomorrow.",
-   "A cheap horse. Play: Half price.",
-   "A hidden shortcut. Play: Half a day saved.",
-   "Fair weather. Play: Easy travel.",
-   "A found potion. Play: A potion of healing.",
-   "A dwarf's gift of steel. Play: A fine dagger.",
-   "A healer's herbs. Play: Two potions of healing.",
-   "A gnome's gadget. Play: A useful tool.",
-   "A shellback's trinket. Play: A curious item.",
-   "A free meal. Play: Food.",
-   "A grateful village. Play: A friend.",
-   "A rumour worth gold. Play: A lead on treasure.",
-   "A safe inn. Play: A great rest.",
-   "Luck on the road. Play: Reroll the next bad roll.",
-   "An eclipse ends, and the light comes back warm. Play: Everyone gains inspiration."
+   "Nothing happens.",
+   "Nothing happens.",
+   "Nothing happens.",
+   "A pilgrim nods and walks on.",
+   "Nothing happens.",
+   "Nothing happens.",
+   "Nothing happens.",
+   "Nothing happens.",
+   "Nothing happens.",
+   "Nothing happens.",
+   "A peddler with a donkey passes and wishes them a dry road.",
+   "Nothing happens.",
+   "Nothing happens.",
+   "Nothing happens.",
+   "Nothing happens.",
+   "Nothing happens.",
+   "Nothing happens.",
+   "Nothing happens.",
+   "A shepherd moves his flock aside and asks where they are headed.",
+   "Nothing happens.",
+   "Nothing happens.",
+   "Nothing happens.",
+   "Nothing happens.",
+   "Nothing happens.",
+   "Nothing happens.",
+   "A traveller going the other way says the next village has a decent inn.",
+   "Nothing happens.",
+   "Nothing happens.",
+   "Nothing happens.",
+   "Nothing happens."
   ]
  },
  "night": {
-  "bad": [
-   "A tear in the air near the camp, and a Collector steps through looking for its debtor. Play: A lesser demon. It wants someone specific; give it what it wants, or fight.",
-   "A Hollow cult meets in a ruin near the camp. Play: Cultists and a cult fanatic; Stealth DC 13 to avoid them.",
-   "Thieves. Play: Perception DC 14.",
-   "A ghost. Play: A ghost.",
-   "Wolves. Play: Wolves.",
-   "Bandits. Play: Bandits.",
-   "A storm. Play: No rest.",
-   "Bad dreams. Play: Wisdom DC 12 or no rest.",
-   "Rats. Play: Lose food.",
-   "An imperial inquisitor's men raid the inn looking for heretics. Play: Guards; lose the night's rest.",
-   "A infernite begs sanctuary from a mob. Play: Commoners outside, angry.",
-   "Fire. Play: Dexterity DC 12.",
-   "A sleepwalker. Play: Perception DC 13.",
-   "A haunting. Play: A poltergeist.",
-   "Poisoned food. Play: Constitution DC 12.",
-   "A night raid by a knight's men on the wrong camp. Play: Guards; Persuasion DC 13.",
-   "Something drinks from the horses. Play: A stirge swarm.",
-   "A cursed object in the camp. Play: Wisdom DC 12.",
-   "A bear. Play: A brown bear.",
-   "Cold. Play: Constitution DC 11.",
-   "A demon's whisper in someone's dream offering a deal. Play: Wisdom DC 13; refuse or bargain.",
-   "A drunk mob. Play: Commoners.",
-   "Spiders. Play: Giant spiders.",
-   "Ghouls in a graveyard. Play: Ghouls.",
-   "A Long Night candle goes out: bad luck. Play: Wisdom DC 11 or disadvantage tomorrow.",
-   "Horse thieves. Play: Perception DC 13.",
-   "An eclipse-night cult ritual. Play: Cultists.",
-   "A wight in an old barrow. Play: A wight.",
-   "An assassin's error. Play: An assassin.",
-   "A fever. Play: Constitution DC 12."
-  ],
   "neutral": [
-    "Nothing happens.",
-    "Nothing happens.",
-    "Nothing happens.",
-    "A pilgrim asks to warm his hands at the fire, thanks them and goes.",
-    "Nothing happens.",
-    "Nothing happens.",
-    "Nothing happens.",
-    "Nothing happens.",
-    "Nothing happens.",
-    "Nothing happens.",
-    "A lantern passes on the road. Whoever carries it calls goodnight.",
-    "Nothing happens.",
-    "Nothing happens.",
-    "Nothing happens.",
-    "Nothing happens.",
-    "Nothing happens.",
-    "Nothing happens.",
-    "Nothing happens.",
-    "A farmer stops to say it will be cold before morning.",
-    "Nothing happens.",
-    "Nothing happens.",
-    "Nothing happens.",
-    "Nothing happens.",
-    "Nothing happens.",
-    "Nothing happens.",
-    "A tinker camped nearby offers to share his kettle.",
-    "Nothing happens.",
-    "Nothing happens.",
-    "Nothing happens.",
-    "Nothing happens."
-   ],
-  "good": [
-   "An inn. Play: A great rest.",
-   "A temple's guesthouse. Play: A safe rest and bless.",
-   "A farm's barn. Play: A safe rest.",
-   "A clear warm night. Play: A safe rest.",
-   "Pilgrims' camp. Play: A safe rest and food.",
-   "A bard. Play: Inspiration.",
-   "A healer. Play: Regain hit dice.",
-   "A patrol camps near. Play: A safe rest.",
-   "A feast day meal. Play: Food and rest.",
-   "A grateful host. Play: A safe rest.",
-   "A friendly dog. Play: Advantage on watch.",
-   "A dream from a god, kind. Play: Inspiration.",
-   "Moonlight. Play: Advantage on watch.",
-   "Good stables. Play: Mounts rested.",
-   "A warm bath. Play: Remove exhaustion.",
-   "A found coin. Play: Luck.",
-   "A safe ruin. Play: A safe rest.",
-   "A shellback's company. Play: Inspiration.",
-   "A gnome's warm lamp. Play: A comfortable rest.",
-   "A dwarf's ale. Play: Inspiration.",
-   "A halfling's pie. Play: Food.",
-   "A blessing. Play: Bless tomorrow.",
-   "Quiet. Play: A safe rest.",
-   "An early start. Play: Faster tomorrow.",
-   "A rumour. Play: A lead.",
-   "A soft bed. Play: A safe rest.",
-   "Good food. Play: Temporary hit points.",
-   "A chapel. Play: A safe rest.",
-   "A starry sky. Play: Inspiration.",
-   "Peace. Play: A safe rest."
+   "Nothing happens.",
+   "Nothing happens.",
+   "Nothing happens.",
+   "A pilgrim asks to warm his hands at the fire, thanks them and goes.",
+   "Nothing happens.",
+   "Nothing happens.",
+   "Nothing happens.",
+   "Nothing happens.",
+   "Nothing happens.",
+   "Nothing happens.",
+   "A lantern passes on the road. Whoever carries it calls goodnight.",
+   "Nothing happens.",
+   "Nothing happens.",
+   "Nothing happens.",
+   "Nothing happens.",
+   "Nothing happens.",
+   "Nothing happens.",
+   "Nothing happens.",
+   "A farmer stops to say it will be cold before morning.",
+   "Nothing happens.",
+   "Nothing happens.",
+   "Nothing happens.",
+   "Nothing happens.",
+   "Nothing happens.",
+   "Nothing happens.",
+   "A tinker camped nearby offers to share his kettle.",
+   "Nothing happens.",
+   "Nothing happens.",
+   "Nothing happens.",
+   "Nothing happens."
   ]
  }
 };
 
-  window.AVARENTH_TRAVEL = { bad: BAD, neutral: NEUTRAL, good: GOOD, disaster: DISASTER, legendary: LEGENDARY, regions: REGIONS, isles: ISLES };
+  // Events that can happen anywhere. Most of the d100 reads these; the rest read the district list.
+  var ANYWHERE = {
+    day: {
+      bad: [
+        'A pack of wild dogs trails the party and keeps spooking the mounts. Play: Drive them off (Animal Handling DC 12), throw them food, or lose an hour.',
+        'Deer, dozens of them, pour across the road and a mount shies. Play: Dexterity DC 11 to stay seated. The herd costs an hour.',
+        'Rain all day, the cold Western kind. Play: Travel at three quarters speed, or push on and make a Constitution DC 10 save.',
+        'Watch guards stop them: a farm was robbed last night and they look like strangers. Play: Persuasion DC 13, or lose half a day answering questions.',
+        'The road is washed out at a stream. Play: Go round (half a day) or wade it, Athletics DC 12. A fail soaks the rations.',
+        'Fog comes off the hills. Play: Survival DC 13 or wander and lose half a day.',
+        'A tree is down across the road. Play: Clear it (Athletics DC 13) or lose two hours going round.',
+        'A mount throws a shoe. Play: Walk it to the next smith, or ride it and risk it going lame.',
+        'A toll-man has set up where there was no toll yesterday. Play: Pay a few silver, argue (Insight DC 12) or go the long way.',
+        'A swarm of biting flies off the marsh. Play: Constitution DC 11 or poorly for an hour, and the mounts will not stand still.',
+        'A cart is stuck and blocks a narrow lane, its owner in tears. Play: Help (an hour) or squeeze past and be remembered badly.',
+        'A bull has the only gate and strong opinions. Play: Animal Handling DC 13, a long way round, or a very quick sprint.',
+        'A strap breaks and a pack spills down a bank. Play: Investigation DC 11 to find everything before something small goes missing.',
+        'Shepherds accuse them of taking a sheep. Play: Persuasion DC 13, pay for it, or find the real culprit (Survival DC 12).',
+        'Mud to the knees. Play: Half speed until evening.',
+        'A crow makes off with something shiny. Play: Perception DC 12 to follow it to the nest. There may be more in there.',
+        'The well at the halt is fouled. Play: Constitution DC 11 if anyone drank, and water runs short until tomorrow.',
+        'Adders sunning in the bracken. Play: Perception DC 12 to spot them, or a Constitution DC 11 save for whoever steps wrong.',
+        'A pickpocket at a crossroads market. Play: Perception DC 13, or 1d10 silver gone. Later: the thief turns up again, needing help.',
+        'A heavy wind makes the high path dangerous. Play: Take the low road and lose half a day, or a Dexterity DC 11 save each.',
+        'A recruiting sergeant will not take no politely. Play: Charisma DC 12, or an hour of his best speech.',
+        'A wasp nest in a hedge. Play: Dexterity DC 12 or stung and a mount runs off for an hour.',
+        'A patrol has closed the bridge on a captain\'s order. Play: Talk them round, wait until evening, or ford it.',
+        'A lame old hound follows them and whines at every stop. Play: Nothing harms them. Later: his master\'s family is looking for him.',
+        'Spoiled bread in the bottom of the pack. Play: Lose a day of food.',
+        'Webs strung across a side path, freshly made. Play: Nothing attacks. Cut through (an hour) or go round. Later: something knows they passed.',
+        'A peddler sells them a tonic that does nothing at all. Play: Insight DC 12, or two silver gone.',
+        'A herd of cattle fills the lane. Play: Wait an hour, or try Animal Handling DC 13 and risk angering the drover.',
+        'Smoke ahead turns out to be a field being burned, and it drifts over the road. Play: Lose an hour, or push through coughing.',
+        'A boundary stone has been moved and two farmers want them to judge. Play: An hour, and one farmer leaves unhappy.',
+        'A paladin in imperial colors holds up a writ and asks what they believe. Play: Persuasion or Religion DC 14, or be held half a day while he checks.',
+        'A toll-keeper\'s wanted bill has a drawing that looks a lot like one of them. Play: Deception DC 13, or guards are sent for.',
+        'A guild strike has the road blocked with carts. Play: Persuasion DC 13, or go round and lose half a day.',
+        'A crossroads shrine has been robbed and the locals are eyeing the strangers. Play: Persuasion DC 13, or find the real thief.',
+        'A mount pulls up lame. Play: Animal Handling DC 13, or lead it at a walk for the rest of the day.',
+        'A wagon ahead loses a wheel and blocks the way. Play: Help (Athletics DC 12) or lose two hours.',
+        'A swindler runs a game of cups at the halt. Play: Insight DC 13, or 2d10 silver gone.',
+        'A village with sickness in it has barred its gate. Play: Go round (half a day), or go through and make a Constitution DC 12 save.',
+        'A self-appointed priest sells them healing water. Play: Insight DC 13, or pay 5 gold for river water.',
+        'A cloud of locusts comes through. Play: Cover the packs (Dexterity DC 12) or lose a day of food.',
+        'The map disagrees with the road. Play: Survival DC 13, or an hour lost going the wrong way.',
+        'A bear has the berry patch beside the road and no wish to share. Play: Wait it out (an hour) or edge past, Stealth DC 12.',
+        'Refugees ask for food. Play: Give two days of it, or ride past and feel their eyes all day.',
+        'A mounted patrol searches every pack for contraband. Play: An hour lost. Anything shady needs Sleight of Hand DC 14.',
+      ],
+      good: [
+        'Clear weather all day, rare out West. Play: Travel a quarter faster today.',
+        'A following wind and a firm road. Play: Cut half a day from the journey.',
+        'Tucked in a hollow stump: a map to a ruin nobody has picked over. Play: Give them the map. The ruin is a day off the road.',
+        'A treasure map falls out of an old saddlebag bought on the road. Play: Buried coin, 2d10 x 5 gold, if they go.',
+        'A shepherd shows a path over the hills. Play: Cut half a day from the journey.',
+        'A hunter sells a whole smoked boar ham for almost nothing. Play: A week of food.',
+        'An abandoned farm still has a full root cellar. Play: Five days of food.',
+        'A wise woman treats an ailment and asks only for a story. Play: Ends one disease or poison.',
+        'A trapper trades a good bow for a few days of food. Play: A longbow.',
+        'A purse lies in the road, and its owner is long gone. Play: 2d10 silver and a ring.',
+        'Wild berries and mushrooms everywhere. Play: Survival DC 10 for three days of food.',
+        'A grateful farmer whose cart they passed last week pays them back. Play: 5 gold.',
+        'A dry, quick ford where the map shows none. Play: Cut two hours, and they know the crossing for next time.',
+        'A carter offers a lift for his company\'s sake. Play: A day\'s travel with no exhaustion.',
+        'A fox shrine to Florin with coins long left. Play: Leave something clever and gain inspiration.',
+        'A milestone with a hollow behind it holds a smuggler\'s stash. Play: 3d10 silver and a potion of healing.',
+        'Warm sun and a clean stream. Play: Everyone removes one level of exhaustion.',
+        'A messenger they help pays well for directions. Play: 3 gold and a name to drop in the next town.',
+        'Old stones mark a forgotten shortcut. Play: Survival DC 11 to follow it and arrive half a day early.',
+        'A peddler is clearing stock before heading home. Play: Goods at half price.',
+        'A sword hilt shows in a washed-out bank. Play: A sound old blade, worth cleaning.',
+        'A stray pony follows them and nobody claims it. Play: A pack animal.',
+        'A ruined tower has a dry room and a locked chest. Play: Sleight of Hand DC 13: 2d6 gold and a scroll.',
+        'The harvest carts are out and the road is merry. Play: A free meal and no bad rolls until dusk.',
+        'A letter in a dead drop names a hidden cache. Play: A lead worth following.',
+        'A spring the locals swear by. Play: Each regains one Hit Die.',
+        'A falcon drops a fat rabbit at their feet and flies on. Play: Supper, and perhaps a sign.',
+        'Good tracks: they spot trouble long before it spots them. Play: Skip the next bad roll.',
+        'A royal courier has a spare horse and leaves it with them for the road. Play: A riding horse until the next town.',
+        'Pilgrims share their bread and their prayers. Play: A day of food and inspiration for one.',
+        'A wandering cleric stops to tend them. Play: Each regains half their missing hit points.',
+        'A posted bounty is for someone they saw an hour ago. Play: An easy 10 gold if they act.',
+        'A crossroads fair is in full swing. Play: Goods to buy, a free meal and one good rumor.',
+        'A lost purse with a noble seal lies in the grass. Play: Return it for 5 gold and a favor, or keep 3d10 silver.',
+        'A bard on the road is already singing about something they did. Play: Their reputation goes up in the next town.',
+        'A guild factor pays them to carry a parcel the way they are going. Play: 2 gold each on delivery.',
+        'A royal patrol rides alongside. Play: No bad rolls today.',
+        'A dwarf smith with a broken axle pays for help in steel. Play: A fine dagger.',
+        'A gnome is testing a contraption and wants honest opinions. Play: A useful gadget to keep.',
+        'A herbalist drying her stock by the road is feeling generous. Play: Two potions of healing at the price of one.',
+        'Their luck is simply in. Play: Reroll the next bad d20.',
+        'An old friend of one of them is going the same way. Play: News, help for a day, and a favor owed.',
+        'A fletcher with too many arrows is glad to trade. Play: 20 arrows for a meal.',
+        'A dry barn appears just as the clouds open. Play: They wait out the weather and lose no time.',
+      ]
+    },
+    night: {
+      bad: [
+        'Wild dogs circle the camp and steal what they can. Play: Intimidation DC 12 or lose a day of food.',
+        'Rain finds every gap in the tent. Play: Constitution DC 10, or no good from tonight\'s rest for that sleeper.',
+        'A fox gets into the packs. Play: Perception DC 12 on watch, or lose a day of food.',
+        'The mounts pull their tethers and wander. Play: Survival DC 12, or an hour lost in the morning.',
+        'The village gate is barred after dark. Play: Persuasion DC 13, or sleep in the ditch beside the road.',
+        'The night watch of a village wants to know why they are camped on the common. Play: Talk (Persuasion DC 12), pay, or move in the dark.',
+        'Midges by the thousand. Play: Smoke or netting, or nobody sleeps well.',
+        'The firewood is all wet. Play: Survival DC 12, or a cold camp.',
+        'An owl screams beside the camp all night. Play: Wisdom DC 10, or a poor night\'s sleep.',
+        'A badger objects to where the tent is. Play: Move camp, or argue with a badger.',
+        'A drunk wanders in, certain this is his house. Play: See him home (an hour) or put up with the singing.',
+        'Frost comes down hard. Play: Anyone without a blanket: Constitution DC 11 or stiff and slow until midday.',
+        'Mice in the saddlebags. Play: A map or letter is chewed at one corner.',
+        'Lights bob in the trees and then go out. Play: Nothing comes. Whoever is on watch gets little rest. Later: tracks in the morning.',
+        'The ground floods where they lie. Play: Dry everything out: an hour lost in the morning.',
+        'A goat eats somebody\'s bootlace, then somebody\'s hat. Play: Animal Handling DC 10 to get the hat back.',
+        'A traveller asks to share the fire and is gone by morning with a few coins. Play: Perception DC 13 on watch catches him at it.',
+        'Cold wind off the fells keeps putting out the fire. Play: Survival DC 12 for a better spot.',
+        'A farmer with a pitchfork says this is his field. Play: Apologise, pay two silver, or move.',
+        'Somebody\'s supper disagrees with them. Play: Constitution DC 11 or a miserable night.',
+        'Bats, a great many, out of a barn they chose to sleep in. Play: Dexterity DC 10 or a scratch and a fright.',
+        'A ferryman\'s dog barks from over the water until dawn. Play: A poor night for light sleepers.',
+        'An inn is full and the only room has a leak. Play: Full price, half a rest.',
+        'Distant drums somewhere in the hills. Play: Nothing comes. Perception DC 13 marks the direction. Later: somebody is gathering.',
+        'A tent peg pulls and the canvas lands on the fire. Play: Dexterity DC 11, or it needs mending.',
+        'Frogs. So many frogs. Play: Nobody sleeps before midnight.',
+        'A skunk-cat visits the camp. Play: Stay very still (Wisdom DC 11) or everyone smells for a day.',
+        'A neighbour\'s rooster starts three hours early. Play: A short night.',
+        'The stream they camped by rises and takes a boot. Play: Investigation DC 11 to find it downstream.',
+        'A child from the next farm is lost and her father wants help looking. Play: Two hours of searching (Perception DC 12). Later: the family remembers.',
+        'A thief works the camp in the dark. Play: Perception DC 14 on watch, or 2d10 silver gone.',
+        'A lord\'s men kick in the inn door looking for somebody else. Play: Persuasion DC 12, or the whole night goes in questions.',
+        'Rats get into the food. Play: Lose a day of rations.',
+        'Bad dreams, the same one for two of them. Play: Wisdom DC 12 or a poor rest. Later: the place in the dream is real.',
+        'Supper was on the turn. Play: Constitution DC 12 or no good from tonight\'s rest.',
+        'Stirges find the mounts. Play: Wake in time (Perception DC 12) or a mount is weak tomorrow.',
+        'A mob from the next village is hunting a chicken thief and likes the look of them. Play: Persuasion DC 13, or move camp.',
+        'A bitter cold settles. Play: Constitution DC 11, or stiff until midday.',
+        'Someone walks in their sleep. Play: Perception DC 13, or find them a long way off at dawn.',
+        'A poltergeist in the barn throws tools about. Play: Calm it (Religion DC 12) or sleep outside.',
+        'A horse thief tries his luck. Play: Perception DC 13, or a morning spent tracking him.',
+        'A wedding party next door does not stop. Play: Join them, or lie awake. Either way, no early start.',
+        'A candle by the bed goes out with no wind. Play: Wisdom DC 11, or that sleeper is jumpy all tomorrow.',
+        'A fever starts in the night. Play: Constitution DC 12, or travel at half speed tomorrow.',
+      ],
+      good: [
+        'A clear, warm night. Play: A full long rest and everyone wakes early.',
+        'Hot springs in the hills. Play: A long rest that also removes a level of exhaustion.',
+        'A halfling innkeeper gives the best room for the price of the worst. Play: A cheap, excellent rest.',
+        'A hidden camp spot with a spring. Play: A safe long rest.',
+        'A shepherd\'s dog adopts them for the night. Play: It warns of danger: advantage on watch.',
+        'A bard at the inn stands a round and shares news. Play: Two rumors of the isles.',
+        'A watchtower garrison lets them sleep inside the walls. Play: A safe long rest.',
+        'Digging the fire pit turns up a tin box. Play: 4d10 silver and an old letter.',
+        'A dying peddler\'s fire leads them to his unclaimed wagon. Play: Useful goods worth 10 gold.',
+        'The stars are sharp and someone reads them well. Play: Tomorrow\'s travel is a quarter faster.',
+        'A map is scratched inside the lid of a hut\'s salt box. Play: It marks a ruin a day away.',
+        'A barn dance takes them in. Play: A free meal, a warm bed and friends in this village.',
+        'A wayside cook makes something extraordinary. Play: Each gains 5 temporary hit points tomorrow.',
+        'A kindly priest of Florin blesses the camp. Play: Inspiration for one of them.',
+        'An old hunter shows them the quiet way through the next woods. Play: Skip the next bad roll.',
+        'Mild weather holds for two days. Play: Easy travel and no exhaustion checks.',
+        'A ferry family insists they stay. Play: A free crossing and a long rest.',
+        'A glint in the ashes of an old campfire. Play: A silver brooch worth 8 gold.',
+        'Honey in a hollow tree. Play: Smoke the bees out (Survival DC 11) for a jar worth 5 gold.',
+        'Somebody\'s boots dry perfectly and so does everything else. Play: All gear is dry, mended and ready.',
+        'A retired smith sharpens every blade for a song. Play: +1 damage on each weapon\'s first hit tomorrow.',
+        'Fireflies light a path to a sheltered hollow. Play: A safe long rest.',
+        'A drover pays them to share the watch. Play: 3 gold and a safe night.',
+        'A dream shows the road ahead. Play: The player asks one yes or no question about tomorrow.',
+        'A washed-up crate in the stream holds wine. Play: Worth 6 gold, or a very good evening.',
+        'A grateful family sends breakfast. Play: A day of food and a warm send-off.',
+        'A patrol shares its camp and its stew. Play: A safe rest and news of the road.',
+        'A meteor shower, and a warm fire. Play: Everyone wakes with inspiration.',
+        'A temple guesthouse takes them in. Play: A safe long rest, and bless for one fight tomorrow.',
+        'A halfling family will not let them leave without pie. Play: Two days of food.',
+        'A healer shares the fire. Play: Each regains spent Hit Dice.',
+        'A stable hand does their mounts properly. Play: Mounts rested, and a quarter faster tomorrow.',
+        'A hot bath at a roadside house. Play: Removes a level of exhaustion.',
+        'A dwarf breaks out the good ale. Play: Inspiration for one of them.',
+        'Bright moonlight all night. Play: Advantage on watch.',
+        'A drunk treasure hunter talks too much. Play: A real lead on something buried.',
+        'A gentle dream that feels like it came from somewhere. Play: Inspiration for the dreamer.',
+        'Soft beds for once. Play: A long rest and 5 temporary hit points.',
+        'A stray dog keeps watch with them. Play: Advantage on watch, and it may stay.',
+        'The innkeeper has their names mixed up with somebody generous. Play: The night is already paid for.',
+        'An old soldier trades a lesson for a drink. Play: +1 to one attack roll tomorrow, their choice.',
+        'A peddler camping nearby sells off his last stock cheap. Play: Goods at half price.',
+        'A fisher has caught far more than she can carry. Play: A hot supper and a day of food.',
+        'A tinker mends everything broken for the price of a seat by the fire. Play: All damaged gear is repaired.',
+      ]
+    },
+  };
+  window.AVARENTH_TRAVEL = { anywhere: ANYWHERE, bad: BAD, neutral: NEUTRAL, good: GOOD, disaster: DISASTER, legendary: LEGENDARY, regions: REGIONS, isles: ISLES };
 })();
 
 /* ==== PART: npcs ==== */
@@ -6934,6 +6925,7 @@
   function saveCalendar(camp, cal) {
     var t = travel[camp.id];
     if (!cal.weather && t.calendar && t.calendar.weather) cal.weather = t.calendar.weather;
+    if (!cal.stock && t.calendar && t.calendar.stock) cal.stock = t.calendar.stock;
     t.calendar = cal;
     sb.from('travel_state').update({ calendar: cal }).eq('campaign_id', camp.id).then(function (r) { if (r.error) toast('Could not save the calendar: ' + r.error.message); });
     render();
@@ -11874,12 +11866,48 @@
     return /west|wildreach/i.test(best) ? 'west' : /central|emberwood/i.test(best) ? 'central' : /capital|crown/i.test(best) ? 'capital' : /north|greywall/i.test(best) ? 'north' : /south|golden coast/i.test(best) ? 'south' : /strait march|mournfell/i.test(best) ? 'mournfells' : null;
   }
   function watchRegion(campId) { var pick = (ui.regionPick || {})[campId]; return pick || autoRegion(campId); }
+  /* Backstock: bad and good events rotate. Each list has some on the table and the rest waiting in line. A logged
+     event goes to the back of the line and the front one takes its slot, so it can't return until every event
+     ahead of it has come out. d100 1 to 80 reads the anywhere list (24 slots), 81 to 100 the district's (6 slots).
+     The order is kept per campaign in travel_state.calendar.stock. */
+  var ANY_SLOTS = 24, DIST_SLOTS = 6;
+  function stockOrder(campId, key, len) {
+    var t = travel[campId], saved = (t && t.calendar && t.calendar.stock && t.calendar.stock[key]) || [], seen = {};
+    var order = saved.filter(function (i) { if (!(i >= 0 && i < len) || seen[i]) return false; seen[i] = 1; return true; });
+    for (var i = 0; i < len; i++) if (!seen[i]) order.push(i);
+    return order;
+  }
+  function stockPick(campId, w, tier, d100, reg) {
+    var any = ((TRAVEL_EVENTS.anywhere || {})[w] || {})[tier] || [];
+    var dist = reg && TRAVEL_EVENTS.regions && TRAVEL_EVENTS.regions[reg] ? TRAVEL_EVENTS.regions[reg][w][tier] || [] : [];
+    // At sea, nothing from the roads applies.
+    var useDist = dist.length && (reg === 'sea' || d100 > 80), list = useDist ? dist : any;
+    if (!list.length) return null;
+    var slots = Math.min(list.length, useDist && reg !== 'sea' ? DIST_SLOTS : ANY_SLOTS);
+    var lo = useDist && reg !== 'sea' ? 81 : 1, span = reg === 'sea' || !dist.length ? 100 : useDist ? 20 : 80;
+    var slot = Math.min(slots - 1, Math.floor((d100 - lo) * slots / span));
+    var key = (useDist ? reg : 'any') + '.' + w + '.' + tier;
+    return { key: key, slot: slot, slots: slots, len: list.length, text: list[stockOrder(campId, key, list.length)[slot]], from: useDist ? REGION_LABEL[reg] : 'Anywhere on the isles' };
+  }
+  // Called once the roll is saved: the event that came up goes to the back of the line.
+  function stockUse(campId, pick) {
+    var t = travel[campId]; if (!t || !pick || pick.len <= pick.slots) return;
+    var order = stockOrder(campId, pick.key, pick.len), out = order[pick.slot], next = order.splice(pick.slots, 1)[0];
+    order[pick.slot] = next; order.push(out);
+    var cal = Object.assign({}, t.calendar || {}), stock = Object.assign({}, cal.stock || {});
+    stock[pick.key] = order; cal.stock = stock; t.calendar = cal;
+    sb.from('travel_state').update({ calendar: cal }).eq('campaign_id', campId).then(function (r) { if (r.error) toast('Could not save the backstock: ' + r.error.message); });
+  }
   function watchResult(campId, w) {
     var st = watchState(campId, w), d20 = parseInt(st.d20, 10), d100 = parseInt(st.d100, 10);
     if (!(d20 >= 1 && d20 <= 20)) return null;
     var tier = watchTier(d20), ok = d100 >= 1 && d100 <= 100, ev = null, from = null;
     var reg = watchRegion(campId), regs = TRAVEL_EVENTS.regions || {}, isl = TRAVEL_EVENTS.isles;
-    if (ok && (tier === 'bad' || tier === 'neutral' || tier === 'good') && isl) {
+    var pick = null;
+    if (ok && (tier === 'bad' || tier === 'good')) {
+      pick = stockPick(campId, w, tier, d100, reg);
+      if (pick) { ev = pick.text; from = pick.from; }
+    } else if (ok && tier === 'neutral' && isl) {
       var list;
       if (d100 <= 60 && reg && regs[reg]) { list = regs[reg][w][tier] || []; ev = list[Math.floor((d100 - 1) * list.length / 60)] || null; from = REGION_LABEL[reg]; }
       else if (d100 > 60) { list = isl[w][tier] || []; ev = list[Math.floor((d100 - 61) * list.length / 40)] || null; from = 'Anywhere on the isles'; }
@@ -11888,7 +11916,7 @@
       var old = TRAVEL_EVENTS[tier] || [];
       ev = old[old.length === 100 ? d100 - 1 : Math.floor((d100 - 1) * old.length / 100)] || null;
     }
-    return { tier: tier, d20: d20, d100: ok ? d100 : null, text: ev, from: from };
+    return { tier: tier, d20: d20, d100: ok ? d100 : null, text: ev, from: from, pick: pick };
   }
   function watchResultHtml(campId, w) {
     var r = watchResult(campId, w);
@@ -12024,6 +12052,7 @@
       if (!r) return toast(String(watchState(P.campId, P.step).d20 || '') ? 'The d20 has to be 1 to 20.' : 'Enter the d20, or skip this roll.');
       if (!r.text) return toast('Now the d100, or skip this roll.');
       P.done[P.step] = { who: watchState(P.campId, P.step).who, r: r };
+      stockUse(P.campId, r.pick);
     }
     var sh = document.createElement('div'); sh.style.cssText = 'position:fixed;inset:0;z-index:99'; document.body.appendChild(sh); setTimeout(function () { sh.remove(); }, 500);
     finishDayPrompt();
@@ -12055,6 +12084,7 @@
     var text = (w === 'day' ? 'Day' : 'Night') + (who ? ' (' + who.name + ' rolled ' + r.d20 + ')' : ' (rolled ' + r.d20 + ')') + ': ' + String(r.text).split(' Play: ')[0];
     sb.from('travel_log').insert({ campaign_id: campId, day: t.day, miles: 0, food_used: 0, map_id: t.map_id || null, text: text }).then(function (res) {
       if (res.error) throw res.error;
+      stockUse(campId, r.pick);
       ui.watch[campId + '|' + w] = { who: st.who, d20: '', d100: '' };
       return loadTravel();
     }).then(function () { toast('Logged'); render(); }).catch(function (e) { fail(e, 'Could not log that.'); });
